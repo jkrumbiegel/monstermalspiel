@@ -3,10 +3,12 @@ use std::sync::LazyLock;
 
 const TILE: usize = 512;
 const SHEET_COLOR: [f32; 3] = [253.0, 252.0, 249.0];
-const TOOTH_SHADING: f32 = 9.0;
+const GRAIN_SHADING: f32 = 4.0;
 
-/// Fine height of the paper surface, -0.5 to 0.5.
-static TOOTH: LazyLock<Vec<f32>> = LazyLock::new(|| texture(&[(1, 0.5), (3, 0.5)], 1));
+/// Barely visible speckle of the bare sheet, -0.5 to 0.5.
+static GRAIN: LazyLock<Vec<f32>> = LazyLock::new(|| texture(&[(0, 0.7), (1, 0.3)], 3));
+/// Fine height of the paper surface that catches paint, -0.5 to 0.5.
+static TOOTH: LazyLock<Vec<f32>> = LazyLock::new(|| texture(&[(1, 1.0)], 1));
 /// Broad unevenness of how paint settles, -0.5 to 0.5.
 static POOLING: LazyLock<Vec<f32>> = LazyLock::new(|| texture(&[(9, 0.35), (28, 0.65)], 2));
 
@@ -19,7 +21,7 @@ pub fn pooling(x: usize, y: usize) -> f32 {
 }
 
 pub fn color(x: usize, y: usize) -> Rgb {
-    let shade = TOOTH_SHADING * tooth(x, y);
+    let shade = GRAIN_SHADING * GRAIN[(y % TILE) * TILE + x % TILE];
     let [r, g, b] = SHEET_COLOR.map(|channel| (channel + shade).round().clamp(0.0, 255.0) as u8);
     (r, g, b)
 }
@@ -76,6 +78,6 @@ mod tests {
     #[test]
     fn paper_is_almost_white_with_a_faint_texture() {
         let reds: Vec<u8> = (0..TILE * TILE).map(|index| color(index % TILE, index / TILE).0).collect();
-        assert_eq!((reds.iter().min(), reds.iter().max()), (Some(&249), Some(&255)));
+        assert_eq!((reds.iter().min(), reds.iter().max()), (Some(&251), Some(&255)));
     }
 }
