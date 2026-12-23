@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Monstermalspiel</title>
+<meta name="description" content="Zusammen ein Monster malen, ohne die anderen Teile zu sehen.">
+<meta name="theme-color" content="#fff0cc">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Monster">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./main.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true">
+  <symbol id="monster" viewBox="0 0 210 297">
+    <path d="M62 34 48 8M148 34l14-26" class="limb thin"/>
+    <circle cx="47" cy="9" r="7" fill="#ff6b57"/><circle cx="163" cy="9" r="7" fill="#ff6b57"/>
+    <path d="M62 122Q18 118 20 164M148 122q44-4 42 42" class="limb"/>
+    <path d="M80 200v74M130 200v74" class="limb"/>
+    <path d="M88 276q0-14-22-14-24 0-26 22h48ZM122 276q0-14 22-14 24 0 26 22h-48Z" fill="#ff9f1c"/>
+    <rect x="58" y="92" width="94" height="124" rx="40" fill="#37b679"/>
+    <ellipse cx="105" cy="154" rx="29" ry="34" fill="#c9f2a5"/>
+    <rect x="46" y="22" width="118" height="82" rx="38" fill="#4cc98b"/>
+    <circle cx="82" cy="54" r="16" fill="#fff"/><circle cx="128" cy="54" r="16" fill="#fff"/>
+    <circle cx="85" cy="57" r="7" fill="#222"/><circle cx="125" cy="57" r="7" fill="#222"/>
+    <path d="M76 80q29 18 58 0l-8 0-6 9-7-7-8 9-7-9-8 7-6-9Z" fill="#7c1f3d"/>
+  </symbol>
+  <symbol id="undo-arrow" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4.5 10H14a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="blank" viewBox="0 0 24 24"><path d="M5 3h14v18H5ZM12 8v8M8 12h8"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="photo" viewBox="0 0 24 24"><path d="M12 3v10M8 9.5l4 4 4-4M4 14v6h16v-6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 5 5L19 7"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
+<main id="start" class="screen">
+  <h1>Monstermalspiel</h1>
+  <div class="choices">
+    <button id="choose-3" class="sheet-choice" aria-label="Blatt mit 3 Teilen"></button>
+    <button id="choose-4" class="sheet-choice" aria-label="Blatt mit 4 Teilen"></button>
+  </div>
+</main>
+
+<main id="draw" class="screen">
+  <div id="desk">
+    <div id="paper">
+      <canvas id="sheet" aria-label="Malblatt"></canvas>
+      <div id="strip-above"></div>
+      <div id="strip-below"></div>
+    </div>
+  </div>
+  <div id="tools">
+    <canvas id="flower" aria-label="Farben"></canvas>
+    <div id="sizes">
+      <button id="pen-0" aria-label="Sehr dünner Stift"><i></i></button>
+      <button id="pen-1" aria-label="Dünner Stift"><i></i></button>
+      <button id="pen-2" aria-label="Dicker Stift"><i></i></button>
+      <button id="pen-3" aria-label="Sehr dicker Stift"><i></i></button>
+    </div>
+    <div id="actions">
+      <button id="clear" class="action" aria-label="Diesen Teil löschen"><svg class="icon"><use href="#trash"/></svg></button>
+      <button id="back" class="action" aria-label="Neues Blatt"><svg class="icon"><use href="#blank"/></svg></button>
+      <button id="undo" class="action" aria-label="Rückgängig"><svg class="icon"><use href="#undo-arrow"/></svg></button>
+      <div id="progress" aria-hidden="true"></div>
+      <button id="fold" class="action go" aria-label="Fertig, umknicken"><svg class="icon"><use href="#arrow"/></svg></button>
+    </div>
+  </div>
+</main>
+
+<main id="final" class="screen">
+  <div class="picture-frame"><canvas id="picture" aria-label="Das fertige Monster"></canvas></div>
+  <div class="final-actions">
+    <button id="restart" class="action" aria-label="Neues Blatt"><svg class="icon"><use href="#blank"/></svg></button>
+    <button id="save" class="action go" aria-label="Bild speichern"><svg class="icon"><use href="#photo"/></svg></button>
+  </div>
+</main>
+
+<div id="question" role="dialog" aria-modal="true" aria-label="Wirklich?">
+  <div id="figure"></div>
+  <div class="answers">
+    <button id="no" class="action" aria-label="Nein, zurück"><svg class="icon"><use href="#cross"/></svg></button>
+    <button id="yes" class="action go" aria-label="Ja"><svg class="icon"><use href="#check"/></svg></button>
+  </div>
+</div>
+</body>
+</html>
