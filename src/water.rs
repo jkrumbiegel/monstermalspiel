@@ -2,7 +2,7 @@ use crate::palette::{self, Rgb};
 use crate::pigment::Film;
 
 pub const WATER_LEVELS: usize = 4;
-pub const DEFAULT_WATER: u8 = 1;
+pub const DEFAULT_WATER: u8 = 2;
 
 /// How a stroke settles, from hardly diluted to very wet.
 #[derive(Clone, Copy, Debug, PartialEq)]
