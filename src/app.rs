@@ -12,6 +12,8 @@ use web_sys::{
     PointerEvent, Storage, Window,
 };
 
+/// Keeps the trial sheet responsive while the water is dragged on slow devices.
+const MOST_TRIAL_PIXELS: f64 = 700_000.0;
 const STORAGE_KEY: &str = "monstermalspiel";
 const DEFAULT_PEN: usize = 4;
 const PALM_GUARD_MS: f64 = 1000.0;
@@ -211,19 +213,27 @@ impl App {
     }
 
     fn show_paints(&self) {
-        self.refresh_tools();
+        self.show_paint_box();
+        self.show_trial();
+    }
 
+    fn show_paint_box(&self) {
         let paint_box = canvas("paint-box");
         let size = (f64::from(paint_box.client_width()) * window().device_pixel_ratio()).round();
         paint_box.set_width(size as u32);
         paint_box.set_height(size as u32);
         render::draw_paint_box(&render::context(&paint_box), size, self.color);
+    }
+
+    fn show_trial(&self) {
+        self.refresh_tools();
 
         let trial = canvas("trial");
         let page_units_per_pixel = PAGE_WIDTH / f64::from(canvas("sheet").client_width());
-        let resolution = page_units_per_pixel.min(window().device_pixel_ratio());
-        let scaled = |pixels: i32| (f64::from(pixels) * resolution).round() as u32;
-        let (width, height) = (scaled(trial.client_width()), scaled(trial.client_height()));
+        let (width, height) = (f64::from(trial.client_width()), f64::from(trial.client_height()));
+        let affordable = (MOST_TRIAL_PIXELS / (width * height)).sqrt();
+        let resolution = page_units_per_pixel.min(window().device_pixel_ratio()).min(affordable);
+        let (width, height) = ((width * resolution).round() as u32, (height * resolution).round() as u32);
         let pen_width = (f64::from(pen::width(self.pen)) * resolution / page_units_per_pixel).round() as u16;
         trial.set_width(width);
         trial.set_height(height);
@@ -238,13 +248,13 @@ impl App {
         let water = water::filled_to((bounds.bottom() - f64::from(event.client_y())) / bounds.height());
         if water != self.water {
             self.water = water;
-            self.show_paints();
+            self.show_trial();
         }
     }
 
     fn select_pen(&mut self, pen: usize) {
         self.pen = pen;
-        self.show_paints();
+        self.show_trial();
     }
 
     fn pick_color(&mut self, event: &PointerEvent) {

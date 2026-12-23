@@ -1,5 +1,6 @@
 use crate::bands::{BANDS, BANDS_TO_RGB, BASE_SPECTRA};
 use crate::palette::Rgb;
+use crate::paper;
 use std::sync::LazyLock;
 
 const THICKNESS_STEPS: usize = 256;
@@ -30,6 +31,7 @@ static TO_SRGB: LazyLock<Vec<u8>> = LazyLock::new(|| {
 pub struct Film {
     layers: Vec<Layer>,
     corrections_over_white: Vec<Linear>,
+    over_bare_paper: Vec<Rgb>,
     steps_per_thickness: f32,
 }
 
@@ -53,12 +55,24 @@ impl Film {
             (layer, correction)
         };
         let (layers, corrections_over_white) = (0..THICKNESS_STEPS).map(film_at).unzip();
-        Self { layers, corrections_over_white, steps_per_thickness: (THICKNESS_STEPS - 1) as f32 / greatest_thickness }
+        let steps_per_thickness = (THICKNESS_STEPS - 1) as f32 / greatest_thickness;
+        let mut film = Self { layers, corrections_over_white, over_bare_paper: Vec::new(), steps_per_thickness };
+        film.over_bare_paper = (0..THICKNESS_STEPS).map(|step| film.mix_with(paper::COLOR, step, 1.0)).collect();
+        film
     }
 
     #[inline]
     pub fn paint_over(&self, ground: Rgb, thickness: f32, coverage: f32) -> Rgb {
         let step = ((thickness * self.steps_per_thickness) as usize).min(THICKNESS_STEPS - 1);
+        if coverage == 1.0 && ground == paper::COLOR {
+            self.over_bare_paper[step]
+        } else {
+            self.mix_with(ground, step, coverage)
+        }
+    }
+
+    #[inline]
+    fn mix_with(&self, ground: Rgb, step: usize, coverage: f32) -> Rgb {
         let ground_linear = to_linear(ground);
         let whiteness = ground_linear[0].min(ground_linear[1]).min(ground_linear[2]);
         let change = to_rgb_weights(&self.layers[step].change_of(&to_spectrum(ground_linear)));
