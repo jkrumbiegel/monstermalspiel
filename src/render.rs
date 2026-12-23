@@ -1,7 +1,7 @@
 use crate::painting::Painting;
 use crate::palette::{self, COLOR_COUNT, FULL_CIRCLE};
-use crate::sampler;
 use crate::wet_stroke::{Area, WetStroke};
+use crate::{paper, sampler};
 use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
@@ -21,7 +21,9 @@ pub fn show_painting(
     if area.is_empty() {
         return;
     }
-    put_pixels(ctx, &painting.view(area, wet_strokes), area.width(), area.left, area.top - canvas_top);
+    let mut pixels = painting.view(area, wet_strokes);
+    paper::add_grain(&mut pixels, area.left as usize, area.top as usize, area.width());
+    put_pixels(ctx, &pixels, area.width(), area.left, area.top - canvas_top);
 }
 
 fn put_pixels(ctx: &CanvasRenderingContext2d, pixels: &[u8], width: usize, left: i32, top: i32) {
@@ -30,7 +32,11 @@ fn put_pixels(ctx: &CanvasRenderingContext2d, pixels: &[u8], width: usize, left:
 }
 
 pub fn show_trial(ctx: &CanvasRenderingContext2d, width: u32, height: u32, color: u8, water: u8, pen_width: u16) {
-    let pixels = sampler::trial_sheet(width as usize, height as usize, color, water, pen_width);
+    if width == 0 || height == 0 {
+        return;
+    }
+    let mut pixels = sampler::trial_sheet(width as usize, height as usize, color, water, pen_width);
+    paper::add_grain(&mut pixels, 0, 0, width as usize);
     put_pixels(ctx, &pixels, width as usize, 0, 0);
 }
 

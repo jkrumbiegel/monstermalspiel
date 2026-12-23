@@ -26,9 +26,7 @@ pub fn band_area(band: &VisibleBand) -> Area {
 
 impl Painting {
     pub fn blank() -> Self {
-        let pixels = (0..WIDTH * PAGE_HEIGHT as usize)
-            .flat_map(|index| opaque(paper::color(index % WIDTH, index / WIDTH)))
-            .collect();
+        let pixels = opaque(paper::COLOR).repeat(WIDTH * PAGE_HEIGHT as usize);
         Self { pixels, before_part: Patch { area: Area::EMPTY, pixels: Vec::new() }, before_strokes: VecDeque::new() }
     }
 

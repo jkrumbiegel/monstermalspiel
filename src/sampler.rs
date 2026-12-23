@@ -49,7 +49,8 @@ struct Sheet {
 
 impl Sheet {
     fn striped(width: usize, height: usize) -> Self {
-        let mut sheet = Self { width, height, pixels: blank_pixels(width, height) };
+        let (r, g, b) = paper::COLOR;
+        let mut sheet = Self { width, height, pixels: [r, g, b, 255].repeat(width * height) };
         stripes(&fields(width as f64, height as f64).1).for_each(|stripe| sheet.paint(&stripe));
         sheet
     }
@@ -93,14 +94,6 @@ fn fields(width: f64, height: f64) -> (Field, Field) {
             Field { left: 0.14 * width, top: 0.52 * height, width: 0.72 * width, height: 0.38 * height },
         )
     }
-}
-
-fn blank_pixels(width: usize, height: usize) -> Vec<u8> {
-    let color_at = |index| {
-        let (r, g, b) = paper::color(index % width, index / width);
-        [r, g, b, 255]
-    };
-    (0..width * height).flat_map(color_at).collect()
 }
 
 fn dabs(field: &Field, color: u8, water: u8) -> impl Iterator<Item = Stroke> {
