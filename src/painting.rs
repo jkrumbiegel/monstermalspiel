@@ -136,10 +136,10 @@ mod tests {
     fn crossing_itself_does_not_add_paint_but_a_second_stroke_does() {
         let across = vec![(200, 500), (600, 500)];
         let there_and_back = vec![(200, 500), (600, 500), (200, 500), (600, 500)];
-        let once = Painting::of_game(&game_with(vec![stroke(INK_COLOR, 2, across.clone())]));
-        let retraced = Painting::of_game(&game_with(vec![stroke(INK_COLOR, 2, there_and_back)]));
+        let once = Painting::of_game(&game_with(vec![stroke(INK_COLOR, 170, across.clone())]));
+        let retraced = Painting::of_game(&game_with(vec![stroke(INK_COLOR, 170, there_and_back)]));
         let twice =
-            Painting::of_game(&game_with(vec![stroke(INK_COLOR, 2, across.clone()), stroke(INK_COLOR, 2, across)]));
+            Painting::of_game(&game_with(vec![stroke(INK_COLOR, 170, across.clone()), stroke(INK_COLOR, 170, across)]));
 
         let brightness = |painting: &Painting| pixel(painting, 400, 500).map(u32::from).iter().sum::<u32>();
         assert_eq!(pixel(&once, 400, 500), pixel(&retraced, 400, 500));
@@ -148,7 +148,7 @@ mod tests {
 
     #[test]
     fn a_stroke_drawn_live_equals_the_restored_one() {
-        let zigzag = stroke(INK_COLOR, 2, vec![(200, 500), (300, 300), (420, 600), (500, 480)]);
+        let zigzag = stroke(INK_COLOR, 170, vec![(200, 500), (300, 300), (420, 600), (500, 480)]);
         let game = game_with(vec![zigzag.clone()]);
         let band = game.visible_band(0);
 
@@ -164,9 +164,9 @@ mod tests {
 
     #[test]
     fn undo_and_clear_bring_back_the_exact_pixels() {
-        let mut game = game_with(vec![stroke(INK_COLOR, 1, vec![(200, 500), (600, 500)])]);
+        let mut game = game_with(vec![stroke(INK_COLOR, 85, vec![(200, 500), (600, 500)])]);
         let before = Painting::of_game(&game).pixels;
-        game.add(stroke(40, 2, vec![(400, 300), (400, 700)]));
+        game.add(stroke(40, 170, vec![(400, 300), (400, 700)]));
         let mut painting = Painting::of_game(&game);
         assert!(painting.pixels != before);
 

@@ -190,8 +190,8 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
 
 .water {
   fill: var(--color);
-  transform: translateY(calc((1 - var(--level)) * 172px));
-  transition: transform 0.25s ease-out;
+  transform: translateY(calc((1 - var(--level)) * 180px));
+  transition: transform 0.1s ease-out;
 }
 .water .surface { fill: rgb(255 255 255 / 0.45); stroke: rgb(255 255 255 / 0.7); }
 

@@ -2,6 +2,11 @@ use crate::game::{Point, Stroke, VisibleBand};
 use crate::palette::{self, Rgb};
 use crate::paper;
 use crate::wet_stroke::{Area, WetStroke};
+use std::cell::RefCell;
+
+thread_local! {
+    static STRIPED_SHEET: RefCell<Sheet> = RefCell::default();
+}
 
 const UNDILUTED: u8 = 0;
 const STRIPE_COLORS: [Rgb; 5] = [(250, 215, 30), (225, 30, 30), (30, 180, 50), (20, 80, 225), (0, 0, 0)];
@@ -35,19 +40,45 @@ impl Field {
     }
 }
 
+#[derive(Clone, Default)]
+struct Sheet {
+    width: usize,
+    height: usize,
+    pixels: Vec<u8>,
+}
+
+impl Sheet {
+    fn striped(width: usize, height: usize) -> Self {
+        let mut sheet = Self { width, height, pixels: blank_pixels(width, height) };
+        stripes(&fields(width as f64, height as f64).1).for_each(|stripe| sheet.paint(&stripe));
+        sheet
+    }
+
+    fn paint(&mut self, stroke: &Stroke) {
+        let area = Area { left: 0, top: 0, right: self.width as i32, bottom: self.height as i32 };
+        let band = VisibleBand { top: 0.0, bottom: self.height as f64, strip_above: 0.0, strip_below: 0.0 };
+        WetStroke::complete(stroke, area, band).paint_onto(&mut self.pixels, area);
+    }
+}
+
 /// A sheet for trying out paint: three overlapping dabs, and a swoosh with the chosen pen across stripes of other colors.
 pub fn trial_sheet(width: usize, height: usize, color: u8, water: u8, pen_width: u16) -> Vec<u8> {
     let (dab_field, stripe_field) = fields(width as f64, height as f64);
     let swoosh_points = SWOOSH.map(|position| stripe_field.point(position)).to_vec();
     let swoosh = Stroke { color, water, width: pen_width, points: swoosh_points };
 
-    let area = Area { left: 0, top: 0, right: width as i32, bottom: height as i32 };
-    let band = VisibleBand { top: 0.0, bottom: height as f64, strip_above: 0.0, strip_below: 0.0 };
-    let mut pixels = blank_sheet(width, height);
-    for stroke in stripes(&stripe_field).chain(dabs(&dab_field, color, water)).chain([swoosh]) {
-        WetStroke::complete(&stroke, area, band).paint_onto(&mut pixels, area);
-    }
-    pixels
+    let mut sheet = striped_sheet(width, height);
+    dabs(&dab_field, color, water).chain([swoosh]).for_each(|stroke| sheet.paint(&stroke));
+    sheet.pixels
+}
+
+fn striped_sheet(width: usize, height: usize) -> Sheet {
+    STRIPED_SHEET.with_borrow_mut(|sheet| {
+        if (sheet.width, sheet.height) != (width, height) {
+            *sheet = Sheet::striped(width, height);
+        }
+        sheet.clone()
+    })
 }
 
 fn fields(width: f64, height: f64) -> (Field, Field) {
@@ -64,12 +95,12 @@ fn fields(width: f64, height: f64) -> (Field, Field) {
     }
 }
 
-fn blank_sheet(width: usize, height: usize) -> Vec<u8> {
-    let paper_at = |index: usize| {
+fn blank_pixels(width: usize, height: usize) -> Vec<u8> {
+    let color_at = |index| {
         let (r, g, b) = paper::color(index % width, index / width);
         [r, g, b, 255]
     };
-    (0..width * height).flat_map(paper_at).collect()
+    (0..width * height).flat_map(color_at).collect()
 }
 
 fn dabs(field: &Field, color: u8, water: u8) -> impl Iterator<Item = Stroke> {
@@ -102,7 +133,7 @@ mod tests {
     #[test]
     fn dabs_get_darker_with_every_overlap() {
         let (width, height) = (600, 1200);
-        let pixels = trial_sheet(width, height, palette::nearest_color(RED), 2, 35);
+        let pixels = trial_sheet(width, height, palette::nearest_color(RED), 170, 35);
         let field = fields(width as f64, height as f64).0;
         let radius = 0.27 * field.height;
         let green_at = |x: f64, y: f64| {
@@ -120,7 +151,7 @@ mod tests {
         let band = VisibleBand { top: 0.0, bottom: 400.0, strip_above: 0.0, strip_below: 0.0 };
         let pale_gray = (0..COLOR_COUNT as u8).find(|&color| palette::rgb(color) == PALE_GRAY).unwrap();
         let mut pixels = [255; 400 * 400 * 4];
-        WetStroke::complete(&Stroke::new(pale_gray, 2, 380, (200, 200)), area, band).paint_onto(&mut pixels, area);
+        WetStroke::complete(&Stroke::new(pale_gray, 170, 380, (200, 200)), area, band).paint_onto(&mut pixels, area);
 
         let gray_at = |x: usize, y: usize| pixels[(y * 400 + x) * 4];
         let middle = || (100..300).flat_map(|y| (100..300).map(move |x| (x, y)));

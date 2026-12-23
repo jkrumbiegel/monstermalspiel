@@ -1,6 +1,6 @@
 use crate::game::{Game, PAGE_HEIGHT, PAGE_WIDTH, Point, Stroke};
 use crate::painting::{self, Painting};
-use crate::water::{self, WATER_LEVELS};
+use crate::water;
 use crate::wet_stroke::{Area, WetStroke};
 use crate::{guide, layout, palette, pen, render, share, storage};
 use js_sys::Reflect;
@@ -197,7 +197,7 @@ impl App {
             let _ = element(id).style().set_property(name, value);
         };
         set_variable("draw", "--color", &palette::css(water::swatch(self.color, self.water)));
-        set_variable("glass", "--level", &((f64::from(self.water) + 0.5) / WATER_LEVELS as f64).to_string());
+        set_variable("glass", "--level", &water::surface_height(self.water).to_string());
         for index in 0..pen::PEN_COUNT {
             let id = pen_id(index);
             set_variable(&id, "--pen-width", &pen::width(index).to_string());
@@ -220,12 +220,14 @@ impl App {
         render::draw_paint_box(&render::context(&paint_box), size, self.color);
 
         let trial = canvas("trial");
-        let units_per_pixel = PAGE_WIDTH / f64::from(canvas("sheet").client_width());
-        let to_units = |pixels: i32| (f64::from(pixels) * units_per_pixel).round() as u32;
-        let (width, height) = (to_units(trial.client_width()), to_units(trial.client_height()));
+        let page_units_per_pixel = PAGE_WIDTH / f64::from(canvas("sheet").client_width());
+        let resolution = page_units_per_pixel.min(window().device_pixel_ratio());
+        let scaled = |pixels: i32| (f64::from(pixels) * resolution).round() as u32;
+        let (width, height) = (scaled(trial.client_width()), scaled(trial.client_height()));
+        let pen_width = (f64::from(pen::width(self.pen)) * resolution / page_units_per_pixel).round() as u16;
         trial.set_width(width);
         trial.set_height(height);
-        render::show_trial(&render::context(&trial), width, height, self.color, self.water, pen::width(self.pen));
+        render::show_trial(&render::context(&trial), width, height, self.color, self.water, pen_width);
     }
 
     fn pour_water(&mut self, event: &PointerEvent) {
@@ -233,7 +235,7 @@ impl App {
             return;
         }
         let bounds = element("glass").get_bounding_client_rect();
-        let water = water::level_at((bounds.bottom() - f64::from(event.client_y())) / bounds.height());
+        let water = water::filled_to((bounds.bottom() - f64::from(event.client_y())) / bounds.height());
         if water != self.water {
             self.water = water;
             self.show_paints();

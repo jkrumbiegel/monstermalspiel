@@ -4,10 +4,13 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-pub const WATER_LEVELS: usize = 4;
-pub const DEFAULT_WATER: u8 = 2;
+pub const DEFAULT_WATER: u8 = 72;
 
-/// How a stroke settles, from hardly diluted to very wet.
+const LOWEST_SURFACE: f64 = 0.1;
+const HIGHEST_SURFACE: f64 = 0.9;
+const MOST_FILMS_KEPT: usize = 128;
+
+/// How a stroke settles.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Dilution {
     pub thickness: f32,
@@ -27,7 +30,8 @@ thread_local! {
     static FILMS: RefCell<HashMap<(u8, u8), Rc<Film>>> = RefCell::default();
 }
 
-const DILUTIONS: [Dilution; WATER_LEVELS] = [
+/// Evenly spread from no water (0) to the most water (255).
+const DILUTIONS: [Dilution; 4] = [
     Dilution { thickness: 6.0, pigment_at_rim: 0.0, pooling: 0.2 },
     Dilution { thickness: 1.9, pigment_at_rim: 0.8, pooling: 0.9 },
     Dilution { thickness: 0.7, pigment_at_rim: 1.1, pooling: 0.9 },
@@ -35,17 +39,35 @@ const DILUTIONS: [Dilution; WATER_LEVELS] = [
 ];
 
 pub fn dilution(water: u8) -> Dilution {
-    DILUTIONS[usize::from(water).min(WATER_LEVELS - 1)]
+    let position = f32::from(water) / 255.0 * (DILUTIONS.len() - 1) as f32;
+    let index = (position as usize).min(DILUTIONS.len() - 2);
+    let (drier, wetter, progress) = (DILUTIONS[index], DILUTIONS[index + 1], position - index as f32);
+    let blend = |from: f32, to: f32| from + progress * (to - from);
+
+    Dilution {
+        thickness: drier.thickness * (wetter.thickness / drier.thickness).powf(progress),
+        pigment_at_rim: blend(drier.pigment_at_rim, wetter.pigment_at_rim),
+        pooling: blend(drier.pooling, wetter.pooling),
+    }
 }
 
-/// The water level at a height in the glass, from 0 at the bottom to 1 at the brim.
-pub fn level_at(height: f64) -> u8 {
-    (height * WATER_LEVELS as f64).floor().clamp(0.0, (WATER_LEVELS - 1) as f64) as u8
+/// The water that fills the glass up to a height, from 0 at the bottom to 1 at the brim.
+pub fn filled_to(height: f64) -> u8 {
+    ((height - LOWEST_SURFACE) / (HIGHEST_SURFACE - LOWEST_SURFACE) * 255.0).round() as u8
+}
+
+pub fn surface_height(water: u8) -> f64 {
+    LOWEST_SURFACE + f64::from(water) / 255.0 * (HIGHEST_SURFACE - LOWEST_SURFACE)
 }
 
 pub fn film(color: u8, water: u8) -> Rc<Film> {
     let mix = || Rc::new(Film::new(palette::rgb(color), dilution(water).greatest_thickness()));
-    FILMS.with_borrow_mut(|films| films.entry((color, water)).or_insert_with(mix).clone())
+    FILMS.with_borrow_mut(|films| {
+        if films.len() >= MOST_FILMS_KEPT && !films.contains_key(&(color, water)) {
+            films.clear();
+        }
+        films.entry((color, water)).or_insert_with(mix).clone()
+    })
 }
 
 /// How strongly paint gathers in soft clouds. Pale paint needs more of it, because it hardly differs from the paper.
@@ -67,7 +89,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn touching_the_glass_higher_up_fills_in_more_water() {
-        assert_eq!([-0.2, 0.1, 0.3, 0.6, 0.9, 1.3].map(level_at), [0, 0, 1, 2, 3, 3]);
+    fn the_surface_follows_the_finger_within_the_glass() {
+        assert_eq!([-0.2, 0.1, 0.5, 0.9, 1.3].map(filled_to), [0, 0, 128, 255, 255]);
+        for water in 0..=255 {
+            assert_eq!(filled_to(surface_height(water)), water);
+        }
+    }
+
+    #[test]
+    fn every_bit_of_water_thins_the_paint() {
+        let thicknesses: Vec<f32> = (0..=255).map(|water| dilution(water).thickness).collect();
+        assert!(thicknesses.is_sorted_by(|drier, wetter| drier > wetter));
+        assert_eq!((thicknesses[0], thicknesses[255]), (6.0, 0.25));
     }
 }
