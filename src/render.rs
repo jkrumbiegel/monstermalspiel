@@ -1,5 +1,6 @@
-use crate::game::{Game, PAGE_HEIGHT, PAGE_WIDTH, Point, Stroke};
+use crate::game::{Game, PAGE_HEIGHT, PAGE_WIDTH, Point, Stroke, VisibleBand};
 use crate::palette::{self, COLOR_COUNT, FULL_CIRCLE};
+use std::ops::Range;
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement};
 
@@ -13,15 +14,46 @@ pub fn draw_page(ctx: &CanvasRenderingContext2d, game: &Game) {
     ctx.set_fill_style_str("white");
     ctx.fill_rect(0.0, 0.0, PAGE_WIDTH, PAGE_HEIGHT);
 
-    for (part, strokes) in game.parts().iter().enumerate() {
-        let band = game.visible_band(part);
-        ctx.save();
-        ctx.begin_path();
-        ctx.rect(0.0, band.top, PAGE_WIDTH, band.height());
-        ctx.clip();
+    let first_visible_part = if game.is_finished() { 0 } else { game.current().saturating_sub(1) };
+    draw_folded_parts(ctx, game, first_visible_part..game.current());
+
+    if let Some(strokes) = game.parts().get(game.current()) {
         strokes.iter().for_each(|stroke| draw_stroke(ctx, stroke));
+    }
+}
+
+fn draw_folded_parts(ctx: &CanvasRenderingContext2d, game: &Game, parts: Range<usize>) {
+    let Some(target) = ctx.canvas() else { return };
+    let layer = target.clone_node().unwrap().unchecked_into::<HtmlCanvasElement>();
+
+    for part in parts {
+        layer.set_width(target.width());
+        layer.set_height(target.height());
+        let layer_ctx = context(&layer);
+        let _ = layer_ctx.set_transform_with_dom_matrix_2d_init(ctx.get_transform().unwrap().unchecked_ref());
+        game.parts()[part].iter().for_each(|stroke| draw_stroke(&layer_ctx, stroke));
+        fade_out_beyond_folds(&layer_ctx, &game.visible_band(part));
+
+        ctx.save();
+        let _ = ctx.reset_transform();
+        let _ = ctx.draw_image_with_html_canvas_element(&layer, 0.0, 0.0);
         ctx.restore();
     }
+
+    layer.set_width(0); // iOS Safari frees canvas memory late unless the canvas is shrunk
+}
+
+fn fade_out_beyond_folds(ctx: &CanvasRenderingContext2d, band: &VisibleBand) {
+    let mask = ctx.create_linear_gradient(0.0, band.top, 0.0, band.bottom);
+    let edge_color = |strip: f64| if strip > 0.0 { "transparent" } else { "black" };
+    let _ = mask.add_color_stop(0.0, edge_color(band.strip_above));
+    let _ = mask.add_color_stop((band.strip_above / band.height()) as f32, "black");
+    let _ = mask.add_color_stop((1.0 - band.strip_below / band.height()) as f32, "black");
+    let _ = mask.add_color_stop(1.0, edge_color(band.strip_below));
+
+    let _ = ctx.set_global_composite_operation("destination-in");
+    ctx.set_fill_style_canvas_gradient(&mask);
+    ctx.fill_rect(0.0, 0.0, PAGE_WIDTH, PAGE_HEIGHT);
 }
 
 pub fn draw_stroke(ctx: &CanvasRenderingContext2d, stroke: &Stroke) {
