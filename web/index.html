@@ -59,7 +59,6 @@
       <div class="tool-group">
         <button id="open-colors" class="action" aria-label="Farben"><i></i></button>
         <button id="open-pens" class="action" aria-label="Stiftdicke"><i></i></button>
-        <button id="open-waters" class="action" aria-label="Wasser"><svg class="drop"><use href="#drop"/></svg></button>
       </div>
       <div class="tool-group">
         <button id="undo" class="action" aria-label="Rückgängig"><svg class="icon"><use href="#undo-arrow"/></svg></button>
@@ -72,9 +71,8 @@
       <button id="fold" class="action go" aria-label="Fertig, umknicken"><svg class="icon"><use href="#arrow"/></svg></button>
     </div>
   </div>
-  <div id="colors" class="picker"><div class="flower-disc"><canvas id="flower" aria-label="Farben"></canvas></div></div>
-  <div id="waters" class="picker">
-    <div class="tray">
+  <div id="colors" class="picker"><div class="flower-disc"><canvas id="flower" aria-label="Farben"></canvas></div>
+    <div id="waters" class="tray">
       <button id="water-0" data-water="0" aria-label="Kaum Wasser, deckend"><svg class="drop"><use href="#drop"/></svg></button>
       <button id="water-1" data-water="1" aria-label="Wenig Wasser"><svg class="drop"><use href="#drop"/></svg></button>
       <button id="water-2" data-water="2" aria-label="Viel Wasser"><svg class="drop"><use href="#drop"/></svg></button>

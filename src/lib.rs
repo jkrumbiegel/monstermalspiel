@@ -6,6 +6,7 @@ pub mod palette;
 pub mod paper;
 pub mod pen;
 pub mod pigment;
+pub mod sampler;
 pub mod storage;
 pub mod water;
 pub mod wet_stroke;

@@ -1,8 +1,9 @@
 use crate::game::{Point, Stroke, VisibleBand};
-use crate::palette::{self, Rgb};
+use crate::palette::Rgb;
 use crate::paper;
 use crate::pigment::Film;
 use crate::water::{self, Dilution};
+use std::rc::Rc;
 
 const EDGE_SOFTNESS: f32 = 2.0;
 const EDGE_WOBBLE: f32 = 5.0;
@@ -68,7 +69,7 @@ pub struct WetStroke {
     painted: Area,
     squared_distances: Vec<f32>,
     radius: f32,
-    film: Film,
+    film: Rc<Film>,
     dilution: Dilution,
     band: VisibleBand,
 }
@@ -76,13 +77,12 @@ pub struct WetStroke {
 impl WetStroke {
     pub fn new(stroke: &Stroke, area: Area, band: VisibleBand) -> Self {
         let dilution = water::dilution(stroke.water);
-        let greatest_thickness = dilution.thickness * (1.0 + dilution.pigment_at_rim) * 2.0;
         Self {
             area,
             painted: Area::EMPTY,
             squared_distances: vec![f32::INFINITY; area.width() * area.height()],
             radius: f32::from(stroke.width) / 2.0,
-            film: Film::new(palette::rgb(stroke.color), greatest_thickness),
+            film: water::film(stroke.color, stroke.water),
             dilution,
             band,
         }
@@ -153,8 +153,21 @@ impl WetStroke {
         touched
     }
 
+    pub fn paint_onto(&self, pixels: &mut [u8], area: Area) {
+        let shared = self.painted.intersection(area);
+        for y in shared.top..shared.bottom {
+            let row = (y - area.top) as usize * area.width();
+            for x in shared.left..shared.right {
+                let start = (row + (x - area.left) as usize) * 4;
+                let pixel = &mut pixels[start..start + 4];
+                let (r, g, b) = self.paint_over((pixel[0], pixel[1], pixel[2]), x, y);
+                pixel.copy_from_slice(&[r, g, b, 255]);
+            }
+        }
+    }
+
     #[inline]
-    pub fn paint_over(&self, ground: Rgb, x: i32, y: i32) -> Rgb {
+    fn paint_over(&self, ground: Rgb, x: i32, y: i32) -> Rgb {
         let index = (y - self.area.top) as usize * self.area.width() + (x - self.area.left) as usize;
         let squared_distance = self.squared_distances[index];
         if squared_distance >= reach(self.radius).powi(2) {

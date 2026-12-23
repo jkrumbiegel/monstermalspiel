@@ -1,5 +1,6 @@
 use crate::game::{Game, PAGE_HEIGHT, PAGE_WIDTH, Point, Stroke};
 use crate::painting::{self, Painting};
+use crate::render::PaintedFlower;
 use crate::water::{self, WATER_LEVELS};
 use crate::wet_stroke::{Area, WetStroke};
 use crate::{guide, layout, palette, pen, render, share, storage};
@@ -32,6 +33,7 @@ struct App {
     last_pencil_contact: f64,
     question: Option<Question>,
     picture_file: Option<File>,
+    painted_flower: Option<PaintedFlower>,
     is_back_pressed: bool,
 }
 
@@ -53,6 +55,7 @@ thread_local! {
             last_pencil_contact: f64::NEG_INFINITY,
             question: None,
             picture_file: None,
+            painted_flower: None,
             is_back_pressed: false,
         })
     };
@@ -77,11 +80,10 @@ fn start() {
     on_click("open-pens", |_| show_picker("pens"));
     on_click("colors", |_| hide_picker());
     on_click("pens", |_| hide_picker());
+    on(&element("waters"), "click", |event| event.stop_propagation());
     for water in 0..WATER_LEVELS as u8 {
         on_click(&water_id(water), move |app| app.select_water(water));
     }
-    on_click("open-waters", |_| show_picker("waters"));
-    on_click("waters", |_| hide_picker());
 
     on_click("undo", App::undo);
     let clear = element("clear");
@@ -199,9 +201,7 @@ impl App {
         let set_variable = |id: &str, name: &str, value: &str| {
             let _ = element(id).style().set_property(name, value);
         };
-        set_variable("draw", "--color", &palette::css(palette::rgb(self.color)));
-        set_variable("open-waters", "--paint", &palette::css(water::swatch(self.color, self.water)));
-        let _ = element("open-waters").set_attribute("data-water", &self.water.to_string());
+        set_variable("draw", "--color", &palette::css(water::swatch(self.color, self.water)));
         for level in 0..WATER_LEVELS as u8 {
             let id = water_id(level);
             set_variable(&id, "--paint", &palette::css(water::swatch(self.color, level)));
@@ -218,6 +218,7 @@ impl App {
     fn select_water(&mut self, water: u8) {
         self.water = water;
         self.refresh_tools();
+        self.draw_flower();
     }
 
     fn open_colors(&mut self) {
@@ -225,16 +226,20 @@ impl App {
         self.draw_flower();
     }
 
-    fn draw_flower(&self) {
-        let flower = canvas("flower");
-        let size = f64::from(flower.client_width());
-        let ratio = window().device_pixel_ratio();
-        flower.set_width((size * ratio).round() as u32);
-        flower.set_height((size * ratio).round() as u32);
-
-        let ctx = render::context(&flower);
-        let _ = ctx.scale(ratio, ratio);
-        render::draw_flower(&ctx, size, self.color);
+    fn draw_flower(&mut self) {
+        let canvas = canvas("flower");
+        let size = (f64::from(canvas.client_width()) * window().device_pixel_ratio()).round() as u32;
+        if size == 0 {
+            return;
+        }
+        if !self.painted_flower.as_ref().is_some_and(|flower| flower.shows(size, self.water)) {
+            self.painted_flower = Some(PaintedFlower::new(size, self.water));
+        }
+        canvas.set_width(size);
+        canvas.set_height(size);
+        if let Some(flower) = &self.painted_flower {
+            flower.draw(&render::context(&canvas), self.color);
+        }
     }
 
     fn select_pen(&mut self, pen: usize) {

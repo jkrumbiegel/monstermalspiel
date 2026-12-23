@@ -75,18 +75,7 @@ impl Painting {
 
     pub fn view(&self, area: Area, wet_strokes: &[&WetStroke]) -> Vec<u8> {
         let mut pixels = self.patch(area).pixels;
-        for stroke in wet_strokes {
-            let wet_area = stroke.painted_area().intersection(area);
-            for y in wet_area.top..wet_area.bottom {
-                let row = (y - area.top) as usize * area.width();
-                for x in wet_area.left..wet_area.right {
-                    let start = (row + (x - area.left) as usize) * CHANNELS;
-                    let pixel = &mut pixels[start..start + CHANNELS];
-                    let painted = stroke.paint_over((pixel[0], pixel[1], pixel[2]), x, y);
-                    pixel.copy_from_slice(&opaque(painted));
-                }
-            }
-        }
+        wet_strokes.iter().for_each(|stroke| stroke.paint_onto(&mut pixels, area));
         pixels
     }
 
