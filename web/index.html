@@ -35,6 +35,7 @@
   <symbol id="blank" viewBox="0 0 24 24"><path d="M5 3h14v18H5ZM12 8v8M8 12h8"/></symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
   <symbol id="photo" viewBox="0 0 24 24"><path d="M12 3v10M8 9.5l4 4 4-4M4 14v6h16v-6"/></symbol>
+  <symbol id="drop" viewBox="0 0 24 24"><path d="M12 2c4.5 5.800 7 9 7 12.5a7 7 0 0 1-14 0C5 11 7.5 7.800 12 2Z"/></symbol>
   <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 5 5L19 7"/></symbol>
   <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 </svg>
@@ -58,6 +59,7 @@
       <div class="tool-group">
         <button id="open-colors" class="action" aria-label="Farben"><i></i></button>
         <button id="open-pens" class="action" aria-label="Stiftdicke"><i></i></button>
+        <button id="open-waters" class="action" aria-label="Wasser"><svg class="drop"><use href="#drop"/></svg></button>
       </div>
       <div class="tool-group">
         <button id="undo" class="action" aria-label="Rückgängig"><svg class="icon"><use href="#undo-arrow"/></svg></button>
@@ -71,8 +73,16 @@
     </div>
   </div>
   <div id="colors" class="picker"><div class="flower-disc"><canvas id="flower" aria-label="Farben"></canvas></div></div>
+  <div id="waters" class="picker">
+    <div class="tray">
+      <button id="water-0" data-water="0" aria-label="Kaum Wasser, deckend"><svg class="drop"><use href="#drop"/></svg></button>
+      <button id="water-1" data-water="1" aria-label="Wenig Wasser"><svg class="drop"><use href="#drop"/></svg></button>
+      <button id="water-2" data-water="2" aria-label="Viel Wasser"><svg class="drop"><use href="#drop"/></svg></button>
+      <button id="water-3" data-water="3" aria-label="Sehr viel Wasser, durchsichtig"><svg class="drop"><use href="#drop"/></svg></button>
+    </div>
+  </div>
   <div id="pens" class="picker">
-    <div class="pen-tray">
+    <div class="tray">
       <button id="pen-0" aria-label="Dünnster Stift"><i></i></button>
       <button id="pen-1" aria-label="Stift 2"><i></i></button>
       <button id="pen-2" aria-label="Stift 3"><i></i></button>

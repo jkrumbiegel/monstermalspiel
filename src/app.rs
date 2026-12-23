@@ -1,4 +1,7 @@
 use crate::game::{Game, PAGE_HEIGHT, PAGE_WIDTH, Point, Stroke};
+use crate::painting::{self, Painting};
+use crate::water::{self, WATER_LEVELS};
+use crate::wet_stroke::{Area, WetStroke};
 use crate::{guide, layout, palette, pen, render, share, storage};
 use js_sys::Reflect;
 use std::cell::RefCell;
@@ -21,8 +24,10 @@ enum Question {
 
 struct App {
     game: Option<Game>,
+    painting: Option<Painting>,
     color: u8,
     pen: usize,
+    water: u8,
     live_strokes: BTreeMap<i32, LiveStroke>,
     last_pencil_contact: f64,
     question: Option<Question>,
@@ -32,6 +37,7 @@ struct App {
 
 struct LiveStroke {
     stroke: Stroke,
+    wet: WetStroke,
     is_pencil: bool,
 }
 
@@ -39,8 +45,10 @@ thread_local! {
     static APP: RefCell<App> = const {
         RefCell::new(App {
             game: None,
+            painting: None,
             color: palette::DEFAULT_COLOR,
             pen: DEFAULT_PEN,
+            water: water::DEFAULT_WATER,
             live_strokes: BTreeMap::new(),
             last_pencil_contact: f64::NEG_INFINITY,
             question: None,
@@ -69,6 +77,11 @@ fn start() {
     on_click("open-pens", |_| show_picker("pens"));
     on_click("colors", |_| hide_picker());
     on_click("pens", |_| hide_picker());
+    for water in 0..WATER_LEVELS as u8 {
+        on_click(&water_id(water), move |app| app.select_water(water));
+    }
+    on_click("open-waters", |_| show_picker("waters"));
+    on_click("waters", |_| hide_picker());
 
     on_click("undo", App::undo);
     let clear = element("clear");
@@ -100,13 +113,16 @@ fn start() {
 
     with_app(|app| {
         app.game = load();
+        app.painting = app.game.as_ref().map(Painting::of_game);
         app.show_screen();
     });
 }
 
 impl App {
     fn start_game(&mut self, part_count: usize) {
-        self.game = Some(Game::new(part_count));
+        let game = Game::new(part_count);
+        self.painting = Some(Painting::of_game(&game));
+        self.game = Some(game);
         self.save();
         self.show_screen();
     }
@@ -154,19 +170,23 @@ impl App {
         element("strip-above").set_hidden(band.strip_above == 0.0);
         element("strip-below").set_hidden(band.strip_below == 0.0);
 
-        let device_scale = scale * window().device_pixel_ratio();
+        let visible = painting::band_area(&band);
         let sheet = canvas("sheet");
-        sheet.set_width((PAGE_WIDTH * device_scale).round() as u32);
-        sheet.set_height((band.height() * device_scale).round() as u32);
-        let _ =
-            render::context(&sheet).set_transform(device_scale, 0.0, 0.0, device_scale, 0.0, -band.top * device_scale);
+        sheet.set_width(visible.width() as u32);
+        sheet.set_height(visible.height() as u32);
     }
 
     fn redraw_sheet(&self) {
-        let Some(game) = &self.game else { return };
-        let ctx = sheet_context();
-        render::draw_page(&ctx, game);
-        self.live_strokes.values().for_each(|live| render::draw_stroke(&ctx, &live.stroke));
+        if let Some(game) = &self.game {
+            self.show(painting::band_area(&game.visible_band(game.current())));
+        }
+    }
+
+    fn show(&self, area: Area) {
+        let (Some(game), Some(painting)) = (&self.game, &self.painting) else { return };
+        let visible = painting::band_area(&game.visible_band(game.current()));
+        let wet_strokes: Vec<_> = self.live_strokes.values().map(|live| &live.wet).collect();
+        render::show_painting(&sheet_context(), painting, &wet_strokes, area.intersection(visible), visible.top);
     }
 
     fn refresh_tools(&self) {
@@ -179,13 +199,25 @@ impl App {
         let set_variable = |id: &str, name: &str, value: &str| {
             let _ = element(id).style().set_property(name, value);
         };
-        set_variable("draw", "--color", &palette::css(self.color));
+        set_variable("draw", "--color", &palette::css(palette::rgb(self.color)));
+        set_variable("open-waters", "--paint", &palette::css(water::swatch(self.color, self.water)));
+        let _ = element("open-waters").set_attribute("data-water", &self.water.to_string());
+        for level in 0..WATER_LEVELS as u8 {
+            let id = water_id(level);
+            set_variable(&id, "--paint", &palette::css(water::swatch(self.color, level)));
+            let _ = element(&id).set_attribute("aria-pressed", &(level == self.water).to_string());
+        }
         set_variable("open-pens", "--relative-width", &pen::relative_width(self.pen).to_string());
         for index in 0..pen::PEN_COUNT {
             let id = pen_id(index);
             set_variable(&id, "--pen-width", &pen::width(index).to_string());
             let _ = element(&id).set_attribute("aria-pressed", &(index == self.pen).to_string());
         }
+    }
+
+    fn select_water(&mut self, water: u8) {
+        self.water = water;
+        self.refresh_tools();
     }
 
     fn open_colors(&mut self) {
@@ -236,10 +268,15 @@ impl App {
         }
 
         let Some(&start) = self.page_points(event).last() else { return };
+        let Some(game) = &self.game else { return };
         let _ = canvas("sheet").set_pointer_capture(event.pointer_id());
-        let stroke = Stroke::new(self.color, pen::width(self.pen), start);
-        render::draw_start(&sheet_context(), &stroke);
-        self.live_strokes.insert(event.pointer_id(), LiveStroke { stroke, is_pencil });
+
+        let band = game.visible_band(game.current());
+        let stroke = Stroke::new(self.color, self.water, pen::width(self.pen), start);
+        let mut wet = WetStroke::new(&stroke, painting::band_area(&band), band);
+        let touched = wet.start(&stroke);
+        self.live_strokes.insert(event.pointer_id(), LiveStroke { stroke, wet, is_pencil });
+        self.show(touched);
     }
 
     fn pointer_move(&mut self, event: &PointerEvent) {
@@ -249,18 +286,18 @@ impl App {
             self.last_pencil_contact = event.time_stamp();
         }
 
-        let ctx = sheet_context();
+        let mut touched = Area::EMPTY;
         for point in points {
             if live.stroke.extend_to(point) {
-                render::draw_newest_segment(&ctx, &live.stroke);
+                touched = touched.union(live.wet.follow(&live.stroke.points));
             }
         }
+        self.show(touched);
     }
 
     fn pointer_up(&mut self, event: &PointerEvent) {
         if let Some(live) = self.live_strokes.remove(&event.pointer_id()) {
-            render::draw_end(&sheet_context(), &live.stroke);
-            self.commit(live.stroke);
+            self.commit(live);
         }
     }
 
@@ -297,26 +334,30 @@ impl App {
         intermediate_events(event).iter().map(to_page).collect()
     }
 
-    fn commit(&mut self, stroke: Stroke) {
-        if let Some(game) = &mut self.game {
-            game.add(stroke);
-        }
+    fn commit(&mut self, mut live: LiveStroke) {
+        let (Some(game), Some(painting)) = (&mut self.game, &mut self.painting) else { return };
+        live.wet.finish(&live.stroke);
+        painting.dry(&live.wet);
+        game.add(live.stroke);
+
+        self.show(live.wet.painted_area());
         self.save();
         self.refresh_tools();
     }
 
     fn commit_live_strokes(&mut self) {
         for live in std::mem::take(&mut self.live_strokes).into_values() {
-            self.commit(live.stroke);
+            self.commit(live);
         }
     }
 
     fn undo(&mut self) {
-        if let Some(game) = &mut self.game {
-            game.undo();
-        }
+        let (Some(game), Some(painting)) = (&mut self.game, &mut self.painting) else { return };
+        game.undo();
+        let restored = painting.undo();
+
+        self.show(restored);
         self.save();
-        self.redraw_sheet();
         self.refresh_tools();
     }
 
@@ -335,6 +376,7 @@ impl App {
 
     fn discard_game(&mut self) {
         self.game = None;
+        self.painting = None;
         self.picture_file = None;
         self.save();
         self.show_screen();
@@ -379,8 +421,9 @@ impl App {
     fn clear_part(&mut self) {
         set_clear_held(false);
         self.live_strokes.clear();
-        if let Some(game) = &mut self.game {
+        if let (Some(game), Some(painting)) = (&mut self.game, &mut self.painting) {
             game.clear_current();
+            painting.clear_part();
         }
         self.save();
         self.redraw_sheet();
@@ -388,8 +431,11 @@ impl App {
     }
 
     fn fold(&mut self) {
-        if let Some(game) = &mut self.game {
+        if let (Some(game), Some(painting)) = (&mut self.game, &mut self.painting) {
             game.fold();
+            if !game.is_finished() {
+                painting.begin_part(&game.visible_band(game.current()));
+            }
         }
         self.save();
         self.show_screen();
@@ -399,11 +445,11 @@ impl App {
         if self.picture_file.is_some() {
             return;
         }
-        let Some(game) = &self.game else { return };
+        let Some(painting) = &self.painting else { return };
         let picture = canvas("picture");
         picture.set_width(PAGE_WIDTH as u32);
         picture.set_height(PAGE_HEIGHT as u32);
-        render::draw_page(&render::context(&picture), game);
+        render::show_painting(&render::context(&picture), painting, &[], painting::PAGE, 0);
 
         button("save").set_disabled(true);
         share::render_file(&picture, |file| {
@@ -478,6 +524,10 @@ fn hide_picker() {
 
 fn icon(name: &str) -> String {
     format!(r##"<svg class="icon" viewBox="0 0 24 24"><use href="#{name}"/></svg>"##)
+}
+
+fn water_id(water: u8) -> String {
+    format!("water-{water}")
 }
 
 fn pen_id(pen: usize) -> String {

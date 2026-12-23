@@ -53,8 +53,7 @@ pub fn rgb(index: u8) -> Rgb {
     hsl_to_rgb(painter_hue(seed_angle(index)), 0.92, lightness)
 }
 
-pub fn css(index: u8) -> String {
-    let (r, g, b) = rgb(index);
+pub fn css((r, g, b): Rgb) -> String {
     format!("rgb({r},{g},{b})")
 }
 

@@ -10,13 +10,14 @@ pub type Point = (i16, i16);
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stroke {
     pub color: u8,
+    pub water: u8,
     pub width: u16,
     pub points: Vec<Point>,
 }
 
 impl Stroke {
-    pub fn new(color: u8, width: u16, start: Point) -> Self {
-        Self { color, width, points: vec![start] }
+    pub fn new(color: u8, water: u8, width: u16, start: Point) -> Self {
+        Self { color, water, width, points: vec![start] }
     }
 
     pub fn extend_to(&mut self, point: Point) -> bool {
@@ -134,7 +135,7 @@ mod tests {
     use super::*;
 
     fn dot(x: i16) -> Stroke {
-        Stroke::new(0, 30, (x, 0))
+        Stroke::new(0, 1, 30, (x, 0))
     }
 
     fn game_with_dots(count: i16) -> Game {

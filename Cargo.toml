@@ -14,12 +14,9 @@ wasm-bindgen = "=0.2.130"
 version = "0.3"
 features = [
     "Blob",
-    "CanvasGradient",
     "CanvasRenderingContext2d",
     "CssStyleDeclaration",
     "Document",
-    "DomMatrix",
-    "DomMatrix2dInit",
     "DomRect",
     "Element",
     "Event",
@@ -30,8 +27,8 @@ features = [
     "HtmlButtonElement",
     "HtmlCanvasElement",
     "HtmlElement",
+    "ImageData",
     "Navigator",
-    "Node",
     "PointerEvent",
     "ShareData",
     "Storage",
@@ -40,7 +37,7 @@ features = [
 ]
 
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"

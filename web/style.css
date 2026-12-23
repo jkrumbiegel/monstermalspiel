@@ -143,16 +143,31 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
   height: calc(var(--thickest) * var(--relative-width));
 }
 
-.pen-tray i {
+#pens i {
   width: calc(var(--pen-width) * var(--page-unit));
   height: calc(var(--pen-width) * var(--page-unit));
 }
 
-#open-pens i, .pen-tray i {
+#open-pens i, #pens i {
   border-radius: 50%;
   background: var(--color);
   box-shadow: 0 0 0 1.5px rgb(59 42 85 / 0.45);
 }
+
+.drop {
+  width: calc(var(--drop) * 1%);
+  aspect-ratio: 1;
+  fill: var(--paint);
+  stroke: rgb(59 42 85 / 0.55);
+  stroke-width: 1.2;
+}
+
+[data-water="0"] { --drop: 26; }
+[data-water="1"] { --drop: 44; }
+[data-water="2"] { --drop: 64; }
+[data-water="3"] { --drop: 88; }
+
+#waters button { width: 84px; height: 84px; }
 
 .picker {
   position: absolute;
@@ -163,7 +178,8 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
 }
 
 [data-picker="colors"] #colors,
-[data-picker="pens"] #pens { display: grid; }
+[data-picker="pens"] #pens,
+[data-picker="waters"] #waters { display: grid; }
 
 .flower-disc {
   width: min(96vw, 96vh, 720px);
@@ -174,7 +190,7 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
 
 #flower { display: block; width: 100%; aspect-ratio: 1; }
 
-.pen-tray {
+.tray {
   max-width: 96vw;
   padding: 14px;
   border-radius: 32px;
@@ -186,7 +202,7 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
   background: var(--ground);
 }
 
-.pen-tray button {
+.tray button {
   min-width: 64px;
   min-height: 64px;
   padding: 8px;
@@ -195,7 +211,7 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
   place-items: center;
 }
 
-.pen-tray button[aria-pressed="true"] { background: white; box-shadow: 0 0 0 4px var(--ink); }
+.tray button[aria-pressed="true"] { background: white; box-shadow: 0 0 0 4px var(--ink); }
 
 .action {
   width: 68px;
@@ -279,5 +295,11 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
   .tool-group { gap: 8px; }
   .action { width: 56px; height: 56px; border-radius: 20px; }
   #open-pens i { --thickest: 34px; }
-  .pen-tray button { min-width: 56px; min-height: 56px; }
+  .tray button { min-width: 56px; min-height: 56px; }
+  #waters button { width: 72px; height: 72px; }
+}
+
+@media (max-width: 400px) {
+  #toolbar { column-gap: 6px; }
+  .action { width: 52px; height: 52px; border-radius: 18px; }
 }

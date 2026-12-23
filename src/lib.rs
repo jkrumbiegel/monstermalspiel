@@ -1,8 +1,14 @@
+pub mod bands;
 pub mod game;
 pub mod layout;
+pub mod painting;
 pub mod palette;
+pub mod paper;
 pub mod pen;
+pub mod pigment;
 pub mod storage;
+pub mod water;
+pub mod wet_stroke;
 
 #[cfg(target_arch = "wasm32")]
 mod app;
