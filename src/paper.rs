@@ -33,6 +33,11 @@ pub fn pooling(x: usize, y: usize) -> f32 {
     POOLING[(y % TILE) * TILE + x % TILE]
 }
 
+/// As smooth as the pooling, but taken from elsewhere on the sheet so that dark rims do not follow the clouds.
+pub fn rim_variation(x: usize, y: usize) -> f32 {
+    pooling(x + 211, y + 307)
+}
+
 /// Lays the grain of the sheet over a finished picture, so that it shows on paint as well as on bare paper.
 pub fn add_grain(pixels: &mut [u8], left: usize, top: usize, width: usize) {
     for (row, line) in pixels.chunks_exact_mut(width * 4).enumerate() {

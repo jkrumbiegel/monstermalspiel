@@ -5,6 +5,7 @@ use crate::pigment::Film;
 use crate::water::{self, Dilution};
 use std::rc::Rc;
 
+const RIM_VARIATION: f32 = 1.25;
 const EDGE_SOFTNESS: f32 = 2.0;
 const EDGE_WOBBLE: f32 = 5.0;
 const CURVE_STEP: f32 = 6.0;
@@ -184,15 +185,20 @@ impl WetStroke {
             return ground;
         }
 
-        self.film.paint_over(ground, self.thickness(inside, paper::pooling(column, row)), coverage)
+        self.film.paint_over(
+            ground,
+            self.thickness(inside, paper::pooling(column, row), paper::rim_variation(column, row)),
+            coverage,
+        )
     }
 
     #[inline]
-    fn thickness(&self, inside: f32, pooling: f32) -> f32 {
+    fn thickness(&self, inside: f32, pooling: f32, rim_variation: f32) -> f32 {
         let rim_width = (self.radius * 0.16).clamp(1.5, 7.0);
         let rim = (1.0 - inside.max(0.0) / (3.0 * rim_width)).max(0.0);
+        let pigment_at_rim = self.dilution.pigment_at_rim * (1.0 + RIM_VARIATION * rim_variation);
         let settled = (self.unevenness * self.dilution.pooling * pooling).exp();
-        self.dilution.thickness * settled * (1.0 + self.dilution.pigment_at_rim * rim * rim)
+        self.dilution.thickness * settled * (1.0 + pigment_at_rim * rim * rim)
     }
 
     #[inline]

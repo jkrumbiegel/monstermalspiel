@@ -33,9 +33,9 @@ thread_local! {
 /// Evenly spread from no water (0) to the most water (255).
 const DILUTIONS: [Dilution; 4] = [
     Dilution { thickness: 6.0, pigment_at_rim: 0.0, pooling: 0.2 },
-    Dilution { thickness: 1.9, pigment_at_rim: 0.8, pooling: 0.9 },
-    Dilution { thickness: 0.7, pigment_at_rim: 1.1, pooling: 0.9 },
-    Dilution { thickness: 0.25, pigment_at_rim: 1.4, pooling: 0.9 },
+    Dilution { thickness: 1.9, pigment_at_rim: 0.16, pooling: 0.9 },
+    Dilution { thickness: 0.7, pigment_at_rim: 0.22, pooling: 0.9 },
+    Dilution { thickness: 0.25, pigment_at_rim: 0.28, pooling: 0.9 },
 ];
 
 pub fn dilution(water: u8) -> Dilution {
