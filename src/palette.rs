@@ -53,6 +53,14 @@ pub fn rgb(index: u8) -> Rgb {
     hsl_to_rgb(painter_hue(seed_angle(index)), 0.92, lightness)
 }
 
+pub fn nearest_color((r, g, b): Rgb) -> u8 {
+    let squared_distance_to = |color: &u8| {
+        let (red, green, blue) = rgb(*color);
+        [(r, red), (g, green), (b, blue)].map(|(a, b)| u32::from(a.abs_diff(b)).pow(2)).iter().sum::<u32>()
+    };
+    (0..COLOR_COUNT as u8).min_by_key(squared_distance_to).unwrap()
+}
+
 pub fn css((r, g, b): Rgb) -> String {
     format!("rgb({r},{g},{b})")
 }

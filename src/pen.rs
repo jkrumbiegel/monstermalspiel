@@ -8,10 +8,6 @@ pub fn width(pen: usize) -> u16 {
     (THINNEST * (THICKEST / THINNEST).powf(progress)).round() as u16
 }
 
-pub fn relative_width(pen: usize) -> f64 {
-    f64::from(width(pen)) / THICKEST
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -127,9 +127,9 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
   to { stroke-dashoffset: 0; }
 }
 
-#open-colors { background: conic-gradient(#f22, #f90, #fe2, #3c3, #2cd, #36f, #a3f, #f3a, #f22); }
+#open-paints { background: conic-gradient(#f22, #f90, #fe2, #3c3, #2cd, #36f, #a3f, #f3a, #f22); }
 
-#open-colors i {
+#open-paints i {
   width: 78%;
   height: 78%;
   border-radius: 24%;
@@ -137,84 +137,105 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
   background: var(--color);
 }
 
-#open-pens i { --thickest: 40px; }
-
-#open-pens i {
-  width: calc(var(--thickest) * var(--relative-width));
-  height: calc(var(--thickest) * var(--relative-width));
-}
-
 #pens i {
   width: calc(var(--pen-width) * var(--page-unit));
   height: calc(var(--pen-width) * var(--page-unit));
 }
 
-#open-pens i, #pens i {
+#pens i {
   border-radius: 50%;
   background: var(--color);
   box-shadow: 0 0 0 1.5px rgb(59 42 85 / 0.45);
 }
 
-.drop {
-  width: calc(var(--drop) * 1%);
-  aspect-ratio: 1;
-  fill: var(--paint);
-  stroke: rgb(59 42 85 / 0.55);
-  stroke-width: 1.2;
-}
-
-[data-water="0"] { --drop: 26; }
-[data-water="1"] { --drop: 44; }
-[data-water="2"] { --drop: 64; }
-[data-water="3"] { --drop: 88; }
-
-#waters button { width: 84px; height: 84px; }
-
-.picker {
+#paints {
   position: absolute;
   inset: 0;
   display: none;
-  place-items: center;
-  background: rgb(0 0 0 / 0.55);
+  grid-template: "box glass trial" minmax(0, 1fr) "pens pens done" auto / auto minmax(0, 1fr) minmax(0, 1.8fr);
+  align-items: center;
+  gap: 20px;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: rgb(0 0 0 / 0.88);
 }
 
-[data-picker="colors"] #colors,
-[data-picker="pens"] #pens { display: grid; }
+[data-choosing="true"] #paints { display: grid; }
 
-.flower-disc {
-  width: min(96vw, 100vh - 160px, 720px);
-  padding: 1.5%;
+.paint-box {
+  --size: min(52vw, 100vh - 160px);
+  grid-area: box;
+  width: var(--size);
+  height: var(--size);
+  padding: 1%;
+  border: 3px solid transparent;
   border-radius: 50%;
+  background:
+    linear-gradient(150deg, #3a3a40, #26262a 45%, #19191c) padding-box,
+    linear-gradient(150deg, #85858d, #3a3a40 50%, #101012) border-box;
+}
+
+#paint-box { display: block; width: 100%; aspect-ratio: 1; }
+
+#glass {
+  grid-area: glass;
+  justify-self: center;
+  width: 100%;
+  max-width: 200px;
+  height: 100%;
+  max-height: 420px;
+}
+
+.glass-wall { fill: rgb(255 255 255 / 0.1); }
+.glass-edge { fill: none; stroke: #dfeaf3; stroke-width: 3; vector-effect: non-scaling-stroke; }
+
+.water {
+  fill: var(--color);
+  transform: translateY(calc((1 - var(--level)) * 172px));
+  transition: transform 0.25s ease-out;
+}
+.water .surface { fill: rgb(255 255 255 / 0.45); stroke: rgb(255 255 255 / 0.7); }
+
+#trial { grid-area: trial; width: 100%; height: 100%; min-height: 0; border-radius: 14px; background: var(--paper); }
+
+#pens {
+  grid-area: pens;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px;
+  border-radius: 28px;
   background: var(--paper);
 }
 
-#flower { display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; }
-
-#colors { align-content: center; gap: 16px; }
-#waters { background: var(--paper); }
-
-.tray {
-  max-width: 96vw;
-  padding: 14px;
-  border-radius: 32px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: var(--ground);
-}
-
-.tray button {
-  min-width: 64px;
-  min-height: 64px;
-  padding: 8px;
-  border-radius: 22px;
+#pens button {
+  flex: 1 1 auto;
+  min-width: 32px;
+  min-height: 56px;
+  padding: 2px;
+  border-radius: 20px;
   display: grid;
   place-items: center;
 }
 
-.tray button[aria-pressed="true"] { background: white; box-shadow: 0 0 0 4px var(--ink); }
+#pens button[aria-pressed="true"] { background: white; box-shadow: 0 0 0 4px var(--ink); }
+
+#close-paints { grid-area: done; justify-self: end; }
+
+@media (orientation: portrait) {
+  #paints {
+    grid-template: "glass trial" minmax(0, 1fr) "pens pens" auto "box box" auto "done done" auto / minmax(0, 1fr) minmax(0, 3fr);
+  }
+  .paint-box { --size: min(100vw - 24px, 52vh, 100vh - 380px); justify-self: center; }
+  #close-paints { justify-self: center; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #paints {
+    grid-template: "box glass trial trial" minmax(0, 1fr) "box pens pens done" auto / auto minmax(0, 1fr) minmax(0, 2fr) auto;
+    gap: 12px;
+  }
+  .paint-box { --size: min(48vw, 100vh - 24px); }
+}
 
 .action {
   width: 68px;
@@ -297,18 +318,9 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
   #toolbar { padding: 6px; }
   .tool-group { gap: 8px; }
   .action { width: 56px; height: 56px; border-radius: 20px; }
-  #open-pens i { --thickest: 34px; }
-  .tray button { min-width: 56px; min-height: 56px; }
-  #waters button { width: 72px; height: 72px; }
 }
 
 @media (max-width: 400px) {
   #toolbar { column-gap: 6px; }
   .action { width: 52px; height: 52px; border-radius: 18px; }
-}
-
-@media (max-height: 500px) {
-  #colors { grid-auto-flow: column; justify-content: center; }
-  .flower-disc { width: 96vh; }
-  #waters { flex-direction: column; flex-wrap: nowrap; padding: 8px; }
 }

@@ -38,6 +38,11 @@ pub fn dilution(water: u8) -> Dilution {
     DILUTIONS[usize::from(water).min(WATER_LEVELS - 1)]
 }
 
+/// The water level at a height in the glass, from 0 at the bottom to 1 at the brim.
+pub fn level_at(height: f64) -> u8 {
+    (height * WATER_LEVELS as f64).floor().clamp(0.0, (WATER_LEVELS - 1) as f64) as u8
+}
+
 pub fn film(color: u8, water: u8) -> Rc<Film> {
     let mix = || Rc::new(Film::new(palette::rgb(color), dilution(water).greatest_thickness()));
     FILMS.with_borrow_mut(|films| films.entry((color, water)).or_insert_with(mix).clone())
@@ -55,4 +60,14 @@ pub fn unevenness(color: u8) -> f32 {
 
 pub fn swatch(color: u8, water: u8) -> Rgb {
     film(color, water).paint_over((255, 255, 255), dilution(water).thickness, 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn touching_the_glass_higher_up_fills_in_more_water() {
+        assert_eq!([-0.2, 0.1, 0.3, 0.6, 0.9, 1.3].map(level_at), [0, 0, 1, 2, 3, 3]);
+    }
 }

@@ -1,6 +1,5 @@
 use crate::game::{Game, PAGE_HEIGHT, PAGE_WIDTH, Point, Stroke};
 use crate::painting::{self, Painting};
-use crate::render::PaintedFlower;
 use crate::water::{self, WATER_LEVELS};
 use crate::wet_stroke::{Area, WetStroke};
 use crate::{guide, layout, palette, pen, render, share, storage};
@@ -33,7 +32,6 @@ struct App {
     last_pencil_contact: f64,
     question: Option<Question>,
     picture_file: Option<File>,
-    painted_flower: Option<PaintedFlower>,
     is_back_pressed: bool,
 }
 
@@ -55,7 +53,6 @@ thread_local! {
             last_pencil_contact: f64::NEG_INFINITY,
             question: None,
             picture_file: None,
-            painted_flower: None,
             is_back_pressed: false,
         })
     };
@@ -76,13 +73,16 @@ fn start() {
     for index in 0..pen::PEN_COUNT {
         on_click(&pen_id(index), move |app| app.select_pen(index));
     }
-    on_click("open-colors", App::open_colors);
-    on_click("open-pens", |_| show_picker("pens"));
-    on_click("colors", |_| hide_picker());
-    on_click("pens", |_| hide_picker());
-    on(&element("waters"), "click", |event| event.stop_propagation());
-    for water in 0..WATER_LEVELS as u8 {
-        on_click(&water_id(water), move |app| app.select_water(water));
+    on_click("open-paints", App::open_paints);
+    on_click("close-paints", |_| hide_paints());
+    on(&element("paints"), "click", |event| {
+        if event.target() == event.current_target() {
+            hide_paints();
+        }
+    });
+    for touch in ["pointerdown", "pointermove"] {
+        on_pointer(&element("glass"), touch, App::pour_water);
+        on_pointer(&element("paint-box"), touch, App::pick_color);
     }
 
     on_click("undo", App::undo);
@@ -105,11 +105,6 @@ fn start() {
     on_pointer(&sheet, "pointermove", App::pointer_move);
     on_pointer(&sheet, "pointerup", App::pointer_up);
     on_pointer(&sheet, "pointercancel", App::pointer_cancel);
-
-    let flower = canvas("flower");
-    on_pointer(&flower, "pointerdown", App::pick_color);
-    on_pointer(&flower, "pointermove", App::pick_color);
-    on(&flower, "pointerup", |_| hide_picker());
 
     on(&window(), "resize", |_| with_app(|app| app.show_screen()));
 
@@ -136,7 +131,7 @@ impl App {
             Some(_) => ("draw", false),
         };
         set_body_attribute("data-screen", screen);
-        hide_picker();
+        hide_paints();
 
         if is_finished {
             self.show_picture();
@@ -202,12 +197,7 @@ impl App {
             let _ = element(id).style().set_property(name, value);
         };
         set_variable("draw", "--color", &palette::css(water::swatch(self.color, self.water)));
-        for level in 0..WATER_LEVELS as u8 {
-            let id = water_id(level);
-            set_variable(&id, "--paint", &palette::css(water::swatch(self.color, level)));
-            let _ = element(&id).set_attribute("aria-pressed", &(level == self.water).to_string());
-        }
-        set_variable("open-pens", "--relative-width", &pen::relative_width(self.pen).to_string());
+        set_variable("glass", "--level", &((f64::from(self.water) + 0.5) / WATER_LEVELS as f64).to_string());
         for index in 0..pen::PEN_COUNT {
             let id = pen_id(index);
             set_variable(&id, "--pen-width", &pen::width(index).to_string());
@@ -215,51 +205,57 @@ impl App {
         }
     }
 
-    fn select_water(&mut self, water: u8) {
-        self.water = water;
+    fn open_paints(&mut self) {
+        set_body_attribute("data-choosing", "true");
+        self.show_paints();
+    }
+
+    fn show_paints(&self) {
         self.refresh_tools();
-        self.draw_flower();
+
+        let paint_box = canvas("paint-box");
+        let size = (f64::from(paint_box.client_width()) * window().device_pixel_ratio()).round();
+        paint_box.set_width(size as u32);
+        paint_box.set_height(size as u32);
+        render::draw_paint_box(&render::context(&paint_box), size, self.color);
+
+        let trial = canvas("trial");
+        let units_per_pixel = PAGE_WIDTH / f64::from(canvas("sheet").client_width());
+        let to_units = |pixels: i32| (f64::from(pixels) * units_per_pixel).round() as u32;
+        let (width, height) = (to_units(trial.client_width()), to_units(trial.client_height()));
+        trial.set_width(width);
+        trial.set_height(height);
+        render::show_trial(&render::context(&trial), width, height, self.color, self.water, pen::width(self.pen));
     }
 
-    fn open_colors(&mut self) {
-        show_picker("colors");
-        self.draw_flower();
-    }
-
-    fn draw_flower(&mut self) {
-        let canvas = canvas("flower");
-        let size = (f64::from(canvas.client_width()) * window().device_pixel_ratio()).round() as u32;
-        if size == 0 {
+    fn pour_water(&mut self, event: &PointerEvent) {
+        if event.buttons() == 0 {
             return;
         }
-        if !self.painted_flower.as_ref().is_some_and(|flower| flower.shows(size, self.water)) {
-            self.painted_flower = Some(PaintedFlower::new(size, self.water));
-        }
-        canvas.set_width(size);
-        canvas.set_height(size);
-        if let Some(flower) = &self.painted_flower {
-            flower.draw(&render::context(&canvas), self.color);
+        let bounds = element("glass").get_bounding_client_rect();
+        let water = water::level_at((bounds.bottom() - f64::from(event.client_y())) / bounds.height());
+        if water != self.water {
+            self.water = water;
+            self.show_paints();
         }
     }
 
     fn select_pen(&mut self, pen: usize) {
         self.pen = pen;
-        self.refresh_tools();
+        self.show_paints();
     }
 
     fn pick_color(&mut self, event: &PointerEvent) {
         if event.buttons() == 0 {
             return;
         }
-        let flower = canvas("flower");
-        let bounds = flower.get_bounding_client_rect();
+        let bounds = element("paint-box").get_bounding_client_rect();
         let x = f64::from(event.client_x()) - bounds.left();
         let y = f64::from(event.client_y()) - bounds.top();
 
         if let Some(color) = palette::nearest_seed(x, y, bounds.width()).filter(|&color| color != self.color) {
             self.color = color;
-            self.refresh_tools();
-            self.draw_flower();
+            self.show_paints();
         }
     }
 
@@ -519,20 +515,12 @@ fn set_clear_held(is_held: bool) {
     let _ = element("clear").set_attribute("data-held", &is_held.to_string());
 }
 
-fn show_picker(name: &str) {
-    set_body_attribute("data-picker", name);
-}
-
-fn hide_picker() {
-    set_body_attribute("data-picker", "none");
+fn hide_paints() {
+    set_body_attribute("data-choosing", "false");
 }
 
 fn icon(name: &str) -> String {
     format!(r##"<svg class="icon" viewBox="0 0 24 24"><use href="#{name}"/></svg>"##)
-}
-
-fn water_id(water: u8) -> String {
-    format!("water-{water}")
 }
 
 fn pen_id(pen: usize) -> String {
