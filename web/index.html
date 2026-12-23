@@ -54,21 +54,25 @@
       <div id="strip-above"></div>
       <div id="strip-below"></div>
     </div>
-  </div>
-  <div id="tools">
-    <canvas id="flower" aria-label="Farben"></canvas>
-    <div id="sizes">
-      <button id="pen-0" aria-label="Sehr dünner Stift"><i></i></button>
-      <button id="pen-1" aria-label="Dünner Stift"><i></i></button>
-      <button id="pen-2" aria-label="Dicker Stift"><i></i></button>
-      <button id="pen-3" aria-label="Sehr dicker Stift"><i></i></button>
-    </div>
-    <div id="actions">
+    <button id="open-colors" class="action corner top left" aria-label="Farben"><i></i></button>
+    <button id="open-pens" class="action corner top right" aria-label="Stiftdicke"><i></i></button>
+    <div class="corner bottom left tool-group">
+      <button id="undo" class="action" aria-label="Rückgängig"><svg class="icon"><use href="#undo-arrow"/></svg></button>
       <button id="clear" class="action" aria-label="Diesen Teil löschen"><svg class="icon"><use href="#trash"/></svg></button>
       <button id="back" class="action" aria-label="Neues Blatt"><svg class="icon"><use href="#blank"/></svg></button>
-      <button id="undo" class="action" aria-label="Rückgängig"><svg class="icon"><use href="#undo-arrow"/></svg></button>
-      <div id="progress" aria-hidden="true"></div>
-      <button id="fold" class="action go" aria-label="Fertig, umknicken"><svg class="icon"><use href="#arrow"/></svg></button>
+    </div>
+    <button id="fold" class="action go corner bottom right" aria-label="Fertig, umknicken"><svg class="icon"><use href="#arrow"/></svg></button>
+  </div>
+  <div id="colors" class="picker"><div class="flower-disc"><canvas id="flower" aria-label="Farben"></canvas></div></div>
+  <div id="pens" class="picker">
+    <div class="pen-tray">
+      <button id="pen-0" aria-label="Dünnster Stift"><i></i></button>
+      <button id="pen-1" aria-label="Stift 2"><i></i></button>
+      <button id="pen-2" aria-label="Stift 3"><i></i></button>
+      <button id="pen-3" aria-label="Stift 4"><i></i></button>
+      <button id="pen-4" aria-label="Stift 5"><i></i></button>
+      <button id="pen-5" aria-label="Stift 6"><i></i></button>
+      <button id="pen-6" aria-label="Dickster Stift"><i></i></button>
     </div>
   </div>
 </main>

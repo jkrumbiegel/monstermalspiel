@@ -1,5 +1,7 @@
 pub mod game;
+pub mod layout;
 pub mod palette;
+pub mod pen;
 pub mod storage;
 
 #[cfg(target_arch = "wasm32")]

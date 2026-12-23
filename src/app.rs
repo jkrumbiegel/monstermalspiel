@@ -1,5 +1,5 @@
 use crate::game::{Game, PAGE_HEIGHT, PAGE_WIDTH, Point, Stroke};
-use crate::{guide, palette, render, share, storage};
+use crate::{guide, layout, palette, pen, render, share, storage};
 use js_sys::Reflect;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -10,8 +10,8 @@ use web_sys::{
 };
 
 const STORAGE_KEY: &str = "monstermalspiel";
-const PEN_WIDTHS: [u16; 4] = [14, 36, 80, 170];
-const DEFAULT_PEN: usize = 1;
+const DEFAULT_PEN: usize = 0;
+const BUTTON_MARGIN: f64 = 16.0;
 const PALM_GUARD_MS: f64 = 1000.0;
 
 #[derive(Clone, Copy)]
@@ -62,9 +62,13 @@ fn start() {
         on_click(&choice, move |app| app.start_game(part_count));
     }
 
-    for pen in 0..PEN_WIDTHS.len() {
-        on_click(&pen_id(pen), move |app| app.select_pen(pen));
+    for index in 0..pen::PEN_COUNT {
+        on_click(&pen_id(index), move |app| app.select_pen(index));
     }
+    on_click("open-colors", App::open_colors);
+    on_click("open-pens", |_| show_picker("pens"));
+    on_click("colors", |_| hide_picker());
+    on_click("pens", |_| hide_picker());
 
     on_click("undo", App::undo);
     on_click("clear", |app| app.ask(Question::Clear));
@@ -84,6 +88,7 @@ fn start() {
     let flower = canvas("flower");
     on_pointer(&flower, "pointerdown", App::pick_color);
     on_pointer(&flower, "pointermove", App::pick_color);
+    on(&flower, "pointerup", |_| hide_picker());
 
     on(&window(), "resize", |_| with_app(|app| app.show_screen()));
 
@@ -107,6 +112,7 @@ impl App {
             Some(_) => ("draw", false),
         };
         set_body_attribute("data-screen", screen);
+        hide_picker();
 
         if is_finished {
             self.show_picture();
@@ -121,17 +127,21 @@ impl App {
         let Some(game) = &self.game else { return };
         let band = game.visible_band(game.current());
         let desk = element("desk");
-        let (available_width, available_height) = (f64::from(desk.client_width()), f64::from(desk.client_height()));
-        let scale = (available_width / PAGE_WIDTH).min(available_height / band.height());
+        let button_space = f64::from(element("fold").offset_height()) + BUTTON_MARGIN;
+        let placement =
+            layout::place_paper(f64::from(desk.client_width()), f64::from(desk.client_height()), &band, button_space);
+        let scale = placement.scale;
+        let _ = desk.set_attribute("data-buttons-beside", &placement.buttons_beside.to_string());
 
-        let set_size = |id: &str, property: &str, page_units: f64| {
-            let _ = element(id).style().set_property(property, &format!("{}px", page_units * scale));
+        let set_length = |id: &str, property: &str, pixels: f64| {
+            let _ = element(id).style().set_property(property, &format!("{pixels}px"));
         };
-        set_size("paper", "width", PAGE_WIDTH);
-        set_size("paper", "height", band.height());
-        set_size("strip-above", "height", band.strip_above);
-        set_size("strip-below", "height", band.strip_below);
-
+        set_length("paper", "left", placement.left);
+        set_length("paper", "top", placement.top);
+        set_length("paper", "width", PAGE_WIDTH * scale);
+        set_length("paper", "height", band.height() * scale);
+        set_length("strip-above", "height", band.strip_above * scale);
+        set_length("strip-below", "height", band.strip_below * scale);
         element("strip-above").set_hidden(band.strip_above == 0.0);
         element("strip-below").set_hidden(band.strip_below == 0.0);
 
@@ -156,12 +166,21 @@ impl App {
         button("fold").set_disabled(game.is_current_empty());
         element("clear").set_hidden(game.is_current_empty());
         element("back").set_hidden(!game.is_current_empty());
-        element("progress").set_inner_html(&guide::single_part(game.parts().len(), game.current()));
 
-        let _ = element("sizes").style().set_property("--color", &palette::css(self.color));
-        for pen in 0..PEN_WIDTHS.len() {
-            let _ = element(&pen_id(pen)).set_attribute("aria-pressed", &(pen == self.pen).to_string());
+        let set_variable = |id: &str, name: &str, value: &str| {
+            let _ = element(id).style().set_property(name, value);
+        };
+        set_variable("draw", "--color", &palette::css(self.color));
+        set_variable("open-pens", "--relative-width", &pen::relative_width(self.pen).to_string());
+        for index in 0..pen::PEN_COUNT {
+            let id = pen_id(index);
+            set_variable(&id, "--relative-width", &pen::relative_width(index).to_string());
+            let _ = element(&id).set_attribute("aria-pressed", &(index == self.pen).to_string());
         }
+    }
+
+    fn open_colors(&mut self) {
+        show_picker("colors");
         self.draw_flower();
     }
 
@@ -194,6 +213,7 @@ impl App {
         if let Some(color) = palette::nearest_seed(x, y, bounds.width()).filter(|&color| color != self.color) {
             self.color = color;
             self.refresh_tools();
+            self.draw_flower();
         }
     }
 
@@ -208,7 +228,7 @@ impl App {
 
         let Some(&start) = self.page_points(event).last() else { return };
         let _ = canvas("sheet").set_pointer_capture(event.pointer_id());
-        let stroke = Stroke::new(self.color, PEN_WIDTHS[self.pen], start);
+        let stroke = Stroke::new(self.color, pen::width(self.pen), start);
         render::draw_start(&sheet_context(), &stroke);
         self.live_strokes.insert(event.pointer_id(), LiveStroke { stroke, is_pencil });
     }
@@ -428,6 +448,14 @@ fn on(target: &EventTarget, kind: &str, action: impl Fn(Event) + 'static) {
     let listener = Closure::<dyn Fn(Event)>::new(action);
     let _ = target.add_event_listener_with_callback(kind, listener.as_ref().unchecked_ref());
     listener.forget();
+}
+
+fn show_picker(name: &str) {
+    set_body_attribute("data-picker", name);
+}
+
+fn hide_picker() {
+    set_body_attribute("data-picker", "none");
 }
 
 fn icon(name: &str) -> String {
