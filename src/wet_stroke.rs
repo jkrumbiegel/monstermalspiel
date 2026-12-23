@@ -71,6 +71,7 @@ pub struct WetStroke {
     radius: f32,
     film: Rc<Film>,
     dilution: Dilution,
+    unevenness: f32,
     band: VisibleBand,
 }
 
@@ -84,6 +85,7 @@ impl WetStroke {
             radius: f32::from(stroke.width) / 2.0,
             film: water::film(stroke.color, stroke.water),
             dilution,
+            unevenness: water::unevenness(stroke.color),
             band,
         }
     }
@@ -190,7 +192,8 @@ impl WetStroke {
     fn thickness(&self, inside: f32, tooth: f32, pooling: f32) -> f32 {
         let rim_width = (self.radius * 0.16).clamp(1.5, 7.0);
         let rim = (1.0 - inside.max(0.0) / (3.0 * rim_width)).max(0.0);
-        let settled = 1.0 + self.dilution.pooling * pooling - self.dilution.granulation * tooth;
+        let gathered = self.dilution.pooling * pooling - self.dilution.granulation * tooth;
+        let settled = (self.unevenness * gathered).exp();
         self.dilution.thickness * settled * (1.0 + self.dilution.pigment_at_rim * rim * rim)
     }
 

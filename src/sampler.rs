@@ -39,6 +39,7 @@ mod tests {
     use super::*;
 
     const SIZE: usize = 600;
+    const PALE_GRAY: palette::Rgb = (200, 200, 200);
 
     fn brightness_at(pixels: &[u8], color: u8, offset: f64) -> u32 {
         let seed = palette::seed(usize::from(color), SIZE as f64);
@@ -54,5 +55,20 @@ mod tests {
             assert!(brightness_at(&watery, color, 0.3) + 5 < brightness_at(&watery, color, -0.45), "{color}");
             assert!(brightness_at(&strong, color, -0.45) + 50 < brightness_at(&watery, color, -0.45), "{color}");
         }
+    }
+
+    #[test]
+    fn pale_gray_is_visibly_uneven() {
+        let area = Area { left: 0, top: 0, right: 400, bottom: 400 };
+        let band = VisibleBand { top: 0.0, bottom: 400.0, strip_above: 0.0, strip_below: 0.0 };
+        let pale_gray = (0..COLOR_COUNT as u8).find(|&color| palette::rgb(color) == PALE_GRAY).unwrap();
+        let mut pixels = [255; 400 * 400 * 4];
+        WetStroke::complete(&Stroke::new(pale_gray, 2, 380, (200, 200)), area, band).paint_onto(&mut pixels, area);
+
+        let mut middle: Vec<u8> =
+            (100..300).flat_map(|y| (100..300).map(move |x| (y * 400 + x) * 4)).map(|i| pixels[i]).collect();
+        middle.sort_unstable();
+        let (dark, light) = (middle[middle.len() / 20], middle[middle.len() * 19 / 20]);
+        assert!(light - dark >= 15, "{dark} to {light}");
     }
 }

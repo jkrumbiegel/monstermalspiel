@@ -18,9 +18,11 @@ pub struct Dilution {
 
 impl Dilution {
     fn greatest_thickness(&self) -> f32 {
-        self.thickness * (1.0 + self.pigment_at_rim) * 2.0
+        self.thickness * (1.0 + self.pigment_at_rim) * 3.0
     }
 }
+
+const LEAST_UNEVENNESS: f32 = 0.78;
 
 thread_local! {
     static FILMS: RefCell<HashMap<(u8, u8), Rc<Film>>> = RefCell::default();
@@ -40,6 +42,16 @@ pub fn dilution(water: u8) -> Dilution {
 pub fn film(color: u8, water: u8) -> Rc<Film> {
     let mix = || Rc::new(Film::new(palette::rgb(color), dilution(water).greatest_thickness()));
     FILMS.with_borrow_mut(|films| films.entry((color, water)).or_insert_with(mix).clone())
+}
+
+/// How strongly paint gathers and thins out. Pale paint needs more of it, because it hardly differs from the paper.
+/// White is only ever seen on top of other colors, where it already stands out.
+pub fn unevenness(color: u8) -> f32 {
+    let (r, g, b) = palette::rgb(color);
+    match r.min(g).min(b) {
+        255 => LEAST_UNEVENNESS,
+        faintest_channel => LEAST_UNEVENNESS + 1.02 * f32::from(faintest_channel) / 255.0,
+    }
 }
 
 pub fn swatch(color: u8, water: u8) -> Rgb {
