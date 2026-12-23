@@ -7,13 +7,16 @@ const GRAIN_SHADING: f32 = 4.0;
 
 /// Barely visible speckle of the bare sheet, -0.5 to 0.5.
 static GRAIN: LazyLock<Vec<f32>> = LazyLock::new(|| texture(&[(0, 0.7), (1, 0.3)], 3));
-/// Fine height of the paper surface that catches paint, -0.5 to 0.5.
-static TOOTH: LazyLock<Vec<f32>> = LazyLock::new(|| texture(&[(1, 1.0)], 1));
-/// Broad unevenness of how paint settles, -0.5 to 0.5.
-static POOLING: LazyLock<Vec<f32>> = LazyLock::new(|| texture(&[(9, 0.35), (28, 0.65)], 2));
+/// Fine and medium irregularity that frays the edges of strokes, -0.5 to 0.5.
+static FRAYING: LazyLock<Vec<f32>> = LazyLock::new(|| {
+    let (fine, medium) = (texture(&[(1, 1.0)], 1), texture(&[(9, 0.35), (28, 0.65)], 2));
+    fine.iter().zip(medium).map(|(fine, medium)| 0.4 * fine + 0.6 * medium).collect()
+});
+/// Broad, smooth unevenness of how paint settles, -0.5 to 0.5. Anything finer makes the paint look grainy.
+static POOLING: LazyLock<Vec<f32>> = LazyLock::new(|| texture(&[(28, 1.0)], 2));
 
-pub fn tooth(x: usize, y: usize) -> f32 {
-    TOOTH[(y % TILE) * TILE + x % TILE]
+pub fn fraying(x: usize, y: usize) -> f32 {
+    FRAYING[(y % TILE) * TILE + x % TILE]
 }
 
 pub fn pooling(x: usize, y: usize) -> f32 {

@@ -58,17 +58,22 @@ mod tests {
     }
 
     #[test]
-    fn pale_gray_is_visibly_uneven() {
+    fn pale_gray_is_cloudy_but_not_grainy() {
         let area = Area { left: 0, top: 0, right: 400, bottom: 400 };
         let band = VisibleBand { top: 0.0, bottom: 400.0, strip_above: 0.0, strip_below: 0.0 };
         let pale_gray = (0..COLOR_COUNT as u8).find(|&color| palette::rgb(color) == PALE_GRAY).unwrap();
         let mut pixels = [255; 400 * 400 * 4];
         WetStroke::complete(&Stroke::new(pale_gray, 2, 380, (200, 200)), area, band).paint_onto(&mut pixels, area);
 
-        let mut middle: Vec<u8> =
-            (100..300).flat_map(|y| (100..300).map(move |x| (y * 400 + x) * 4)).map(|i| pixels[i]).collect();
-        middle.sort_unstable();
-        let (dark, light) = (middle[middle.len() / 20], middle[middle.len() * 19 / 20]);
-        assert!(light - dark >= 15, "{dark} to {light}");
+        let gray_at = |x: usize, y: usize| pixels[(y * 400 + x) * 4];
+        let middle = || (100..300).flat_map(|y| (100..300).map(move |x| (x, y)));
+
+        let mut grays: Vec<u8> = middle().map(|(x, y)| gray_at(x, y)).collect();
+        grays.sort_unstable();
+        let (dark, light) = (grays[grays.len() / 20], grays[grays.len() * 19 / 20]);
+        assert!(light - dark >= 14, "{dark} to {light}");
+
+        let graininess = middle().map(|(x, y)| gray_at(x, y).abs_diff(gray_at(x + 1, y))).max();
+        assert_eq!(graininess, Some(1));
     }
 }

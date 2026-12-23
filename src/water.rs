@@ -13,7 +13,6 @@ pub struct Dilution {
     pub thickness: f32,
     pub pigment_at_rim: f32,
     pub pooling: f32,
-    pub granulation: f32,
 }
 
 impl Dilution {
@@ -29,10 +28,10 @@ thread_local! {
 }
 
 const DILUTIONS: [Dilution; WATER_LEVELS] = [
-    Dilution { thickness: 6.0, pigment_at_rim: 0.0, pooling: 0.2, granulation: 0.2 },
-    Dilution { thickness: 1.9, pigment_at_rim: 0.8, pooling: 0.9, granulation: 0.35 },
-    Dilution { thickness: 0.7, pigment_at_rim: 1.1, pooling: 0.9, granulation: 0.35 },
-    Dilution { thickness: 0.25, pigment_at_rim: 1.4, pooling: 0.9, granulation: 0.35 },
+    Dilution { thickness: 6.0, pigment_at_rim: 0.0, pooling: 0.2 },
+    Dilution { thickness: 1.9, pigment_at_rim: 0.8, pooling: 0.9 },
+    Dilution { thickness: 0.7, pigment_at_rim: 1.1, pooling: 0.9 },
+    Dilution { thickness: 0.25, pigment_at_rim: 1.4, pooling: 0.9 },
 ];
 
 pub fn dilution(water: u8) -> Dilution {
@@ -44,7 +43,7 @@ pub fn film(color: u8, water: u8) -> Rc<Film> {
     FILMS.with_borrow_mut(|films| films.entry((color, water)).or_insert_with(mix).clone())
 }
 
-/// How strongly paint gathers and thins out. Pale paint needs more of it, because it hardly differs from the paper.
+/// How strongly paint gathers in soft clouds. Pale paint needs more of it, because it hardly differs from the paper.
 /// White is only ever seen on top of other colors, where it already stands out.
 pub fn unevenness(color: u8) -> f32 {
     let (r, g, b) = palette::rgb(color);

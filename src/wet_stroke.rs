@@ -177,23 +177,21 @@ impl WetStroke {
         }
 
         let (column, row) = (x as usize, y as usize);
-        let (tooth, pooling) = (paper::tooth(column, row), paper::pooling(column, row));
-        let wobble = EDGE_WOBBLE.min(self.radius * 0.35) * (0.6 * pooling + 0.4 * tooth);
+        let wobble = EDGE_WOBBLE.min(self.radius * 0.35) * paper::fraying(column, row);
         let inside = self.radius + wobble - squared_distance.sqrt();
         let coverage = (inside / EDGE_SOFTNESS + 0.5).clamp(0.0, 1.0) * self.fade_beyond_folds(y as f32);
         if coverage == 0.0 {
             return ground;
         }
 
-        self.film.paint_over(ground, self.thickness(inside, tooth, pooling), coverage)
+        self.film.paint_over(ground, self.thickness(inside, paper::pooling(column, row)), coverage)
     }
 
     #[inline]
-    fn thickness(&self, inside: f32, tooth: f32, pooling: f32) -> f32 {
+    fn thickness(&self, inside: f32, pooling: f32) -> f32 {
         let rim_width = (self.radius * 0.16).clamp(1.5, 7.0);
         let rim = (1.0 - inside.max(0.0) / (3.0 * rim_width)).max(0.0);
-        let gathered = self.dilution.pooling * pooling - self.dilution.granulation * tooth;
-        let settled = (self.unevenness * gathered).exp();
+        let settled = (self.unevenness * self.dilution.pooling * pooling).exp();
         self.dilution.thickness * settled * (1.0 + self.dilution.pigment_at_rim * rim * rim)
     }
 
