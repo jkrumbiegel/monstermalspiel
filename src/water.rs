@@ -14,10 +14,10 @@ pub struct Dilution {
 }
 
 const DILUTIONS: [Dilution; WATER_LEVELS] = [
-    Dilution { thickness: 4.0, pigment_at_rim: 0.0, pooling: 0.2, granulation: 0.2 },
-    Dilution { thickness: 0.3, pigment_at_rim: 0.8, pooling: 0.9, granulation: 0.35 },
-    Dilution { thickness: 0.08, pigment_at_rim: 1.1, pooling: 0.9, granulation: 0.35 },
-    Dilution { thickness: 0.022, pigment_at_rim: 1.4, pooling: 0.9, granulation: 0.35 },
+    Dilution { thickness: 6.0, pigment_at_rim: 0.0, pooling: 0.2, granulation: 0.2 },
+    Dilution { thickness: 1.9, pigment_at_rim: 0.8, pooling: 0.9, granulation: 0.35 },
+    Dilution { thickness: 0.7, pigment_at_rim: 1.1, pooling: 0.9, granulation: 0.35 },
+    Dilution { thickness: 0.25, pigment_at_rim: 1.4, pooling: 0.9, granulation: 0.35 },
 ];
 
 pub fn dilution(water: u8) -> Dilution {
