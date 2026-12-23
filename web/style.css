@@ -279,4 +279,5 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
   .tool-group { gap: 8px; }
   .action { width: 56px; height: 56px; border-radius: 20px; }
   #open-pens i { --thickest: 34px; }
+  .pen-tray button { min-width: 56px; min-height: 56px; }
 }

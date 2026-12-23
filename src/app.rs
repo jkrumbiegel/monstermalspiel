@@ -10,7 +10,7 @@ use web_sys::{
 };
 
 const STORAGE_KEY: &str = "monstermalspiel";
-const DEFAULT_PEN: usize = 0;
+const DEFAULT_PEN: usize = 2;
 const PALM_GUARD_MS: f64 = 1000.0;
 
 #[derive(Clone, Copy)]

@@ -1,6 +1,6 @@
-pub const PEN_COUNT: usize = 7;
+pub const PEN_COUNT: usize = 10;
 
-const THINNEST: f64 = 20.0;
+const THINNEST: f64 = 10.0;
 const THICKEST: f64 = 170.0;
 
 pub fn width(pen: usize) -> u16 {
@@ -19,6 +19,6 @@ mod tests {
     #[test]
     fn widths_grow_by_a_constant_factor() {
         let widths: Vec<_> = (0..PEN_COUNT).map(width).collect();
-        assert_eq!(widths, [20, 29, 41, 58, 83, 119, 170]);
+        assert_eq!(widths, [10, 14, 19, 26, 35, 48, 66, 91, 124, 170]);
     }
 }
