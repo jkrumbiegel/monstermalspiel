@@ -136,6 +136,7 @@ impl App {
         let set_length = |id: &str, property: &str, pixels: f64| {
             let _ = element(id).style().set_property(property, &format!("{pixels}px"));
         };
+        set_length("pens", "--page-unit", scale);
         set_length("paper", "left", placement.left);
         set_length("paper", "top", placement.top);
         set_length("paper", "width", PAGE_WIDTH * scale);
@@ -174,7 +175,7 @@ impl App {
         set_variable("open-pens", "--relative-width", &pen::relative_width(self.pen).to_string());
         for index in 0..pen::PEN_COUNT {
             let id = pen_id(index);
-            set_variable(&id, "--relative-width", &pen::relative_width(index).to_string());
+            set_variable(&id, "--pen-width", &pen::width(index).to_string());
             let _ = element(&id).set_attribute("aria-pressed", &(index == self.pen).to_string());
         }
     }
