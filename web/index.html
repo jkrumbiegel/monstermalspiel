@@ -54,14 +54,21 @@
       <div id="strip-above"></div>
       <div id="strip-below"></div>
     </div>
-    <button id="open-colors" class="action corner top left" aria-label="Farben"><i></i></button>
-    <button id="open-pens" class="action corner top right" aria-label="Stiftdicke"><i></i></button>
-    <div class="corner bottom left tool-group">
-      <button id="undo" class="action" aria-label="Rückgängig"><svg class="icon"><use href="#undo-arrow"/></svg></button>
-      <button id="clear" class="action" aria-label="Diesen Teil löschen"><svg class="icon"><use href="#trash"/></svg></button>
-      <button id="back" class="action" aria-label="Neues Blatt"><svg class="icon"><use href="#blank"/></svg></button>
+    <div id="toolbar">
+      <div class="tool-group">
+        <button id="open-colors" class="action" aria-label="Farben"><i></i></button>
+        <button id="open-pens" class="action" aria-label="Stiftdicke"><i></i></button>
+      </div>
+      <div class="tool-group">
+        <button id="undo" class="action" aria-label="Rückgängig"><svg class="icon"><use href="#undo-arrow"/></svg></button>
+        <button id="clear" class="action" aria-label="Diesen Teil löschen, drei Sekunden halten">
+          <svg class="icon"><use href="#trash"/></svg>
+          <svg class="hold-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" pathLength="1"/></svg>
+        </button>
+        <button id="back" class="action" aria-label="Neues Blatt"><svg class="icon"><use href="#blank"/></svg></button>
+      </div>
+      <button id="fold" class="action go" aria-label="Fertig, umknicken"><svg class="icon"><use href="#arrow"/></svg></button>
     </div>
-    <button id="fold" class="action go corner bottom right" aria-label="Fertig, umknicken"><svg class="icon"><use href="#arrow"/></svg></button>
   </div>
   <div id="colors" class="picker"><div class="flower-disc"><canvas id="flower" aria-label="Farben"></canvas></div></div>
   <div id="pens" class="picker">

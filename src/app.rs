@@ -11,12 +11,10 @@ use web_sys::{
 
 const STORAGE_KEY: &str = "monstermalspiel";
 const DEFAULT_PEN: usize = 0;
-const BUTTON_MARGIN: f64 = 16.0;
 const PALM_GUARD_MS: f64 = 1000.0;
 
 #[derive(Clone, Copy)]
 enum Question {
-    Clear,
     NewSheet,
     Fold,
 }
@@ -29,6 +27,7 @@ struct App {
     last_pencil_contact: f64,
     question: Option<Question>,
     picture_file: Option<File>,
+    is_back_pressed: bool,
 }
 
 struct LiveStroke {
@@ -46,6 +45,7 @@ thread_local! {
             last_pencil_contact: f64::NEG_INFINITY,
             question: None,
             picture_file: None,
+            is_back_pressed: false,
         })
     };
 }
@@ -71,7 +71,13 @@ fn start() {
     on_click("pens", |_| hide_picker());
 
     on_click("undo", App::undo);
-    on_click("clear", |app| app.ask(Question::Clear));
+    let clear = element("clear");
+    on(&clear, "pointerdown", |_| set_clear_held(true));
+    for release in ["pointerup", "pointerleave", "pointercancel"] {
+        on(&clear, release, |_| set_clear_held(false));
+    }
+    on(&clear, "animationend", |_| with_app(App::clear_part));
+    on(&element("back"), "pointerdown", |_| with_app(|app| app.is_back_pressed = true));
     on_click("back", App::leave_empty_part);
     on_click("fold", |app| app.ask(Question::Fold));
     on_click("save", App::share_picture);
@@ -127,11 +133,13 @@ impl App {
         let Some(game) = &self.game else { return };
         let band = game.visible_band(game.current());
         let desk = element("desk");
-        let button_space = f64::from(element("fold").offset_height()) + BUTTON_MARGIN;
-        let placement =
-            layout::place_paper(f64::from(desk.client_width()), f64::from(desk.client_height()), &band, button_space);
+        let placement = layout::place_paper(
+            f64::from(desk.client_width()),
+            f64::from(desk.client_height()),
+            f64::from(element("toolbar").offset_height()),
+            &band,
+        );
         let scale = placement.scale;
-        let _ = desk.set_attribute("data-buttons-beside", &placement.buttons_beside.to_string());
 
         let set_length = |id: &str, property: &str, pixels: f64| {
             let _ = element(id).style().set_property(property, &format!("{pixels}px"));
@@ -313,6 +321,11 @@ impl App {
     }
 
     fn leave_empty_part(&mut self) {
+        // Releasing the clear button lands here, because this button has just taken its place.
+        if !std::mem::take(&mut self.is_back_pressed) {
+            return;
+        }
+
         if self.game.as_ref().is_some_and(Game::is_untouched) {
             self.discard_game();
         } else {
@@ -331,7 +344,6 @@ impl App {
         self.commit_live_strokes();
         let Some(game) = &self.game else { return };
         let figure = match question {
-            Question::Clear => icon("trash"),
             Question::NewSheet => icon("blank"),
             Question::Fold if game.current() + 1 == game.parts().len() => guide::whole_page(game.parts().len()),
             Question::Fold => guide::single_part(game.parts().len(), game.current() + 1),
@@ -339,7 +351,7 @@ impl App {
         element("figure").set_inner_html(&figure);
         let answer_style = match question {
             Question::Fold => "action go",
-            Question::Clear | Question::NewSheet => "action danger",
+            Question::NewSheet => "action danger",
         };
         element("yes").set_class_name(answer_style);
         self.question = Some(question);
@@ -358,7 +370,6 @@ impl App {
         let question = self.question;
         self.dismiss_question();
         match question {
-            Some(Question::Clear) => self.clear_part(),
             Some(Question::NewSheet) => self.discard_game(),
             Some(Question::Fold) => self.fold(),
             None => {}
@@ -366,6 +377,8 @@ impl App {
     }
 
     fn clear_part(&mut self) {
+        set_clear_held(false);
+        self.live_strokes.clear();
         if let Some(game) = &mut self.game {
             game.clear_current();
         }
@@ -449,6 +462,10 @@ fn on(target: &EventTarget, kind: &str, action: impl Fn(Event) + 'static) {
     let listener = Closure::<dyn Fn(Event)>::new(action);
     let _ = target.add_event_listener_with_callback(kind, listener.as_ref().unchecked_ref());
     listener.forget();
+}
+
+fn set_clear_held(is_held: bool) {
+    let _ = element("clear").set_attribute("data-held", &is_held.to_string());
 }
 
 fn show_picker(name: &str) {
