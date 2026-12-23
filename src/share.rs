@@ -2,8 +2,9 @@ use js_sys::{Array, Function, Reflect};
 use wasm_bindgen::prelude::*;
 use web_sys::{File, FilePropertyBag, HtmlAnchorElement, HtmlCanvasElement, ShareData, Url};
 
-const FILE_NAME: &str = "monster.png";
-const FILE_TYPE: &str = "image/png";
+const FILE_NAME: &str = "monster.jpg";
+const FILE_TYPE: &str = "image/jpeg";
+const JPEG_QUALITY: f64 = 0.93;
 
 pub fn render_file(canvas: &HtmlCanvasElement, on_ready: impl FnOnce(File) + 'static) {
     let callback = Closure::once_into_js(move |blob: JsValue| {
@@ -11,7 +12,7 @@ pub fn render_file(canvas: &HtmlCanvasElement, on_ready: impl FnOnce(File) + 'st
             on_ready(file);
         }
     });
-    let _ = canvas.to_blob(callback.unchecked_ref());
+    let _ = canvas.to_blob_with_type_and_encoder_options(callback.unchecked_ref(), FILE_TYPE, &JPEG_QUALITY.into());
 }
 
 fn file_from_blob(blob: &JsValue) -> Option<File> {
