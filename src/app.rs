@@ -1,4 +1,4 @@
-use crate::game::{Game, PAGE_HEIGHT, PAGE_WIDTH, Point, Stroke};
+use crate::game::{Game, PAGE_HEIGHT, PAGE_WIDTH, PART_COUNTS, Point, Stroke};
 use crate::painting::{self, Painting};
 use crate::water;
 use crate::wet_stroke::{Area, WetStroke};
@@ -66,7 +66,7 @@ fn with_app<T>(action: impl FnOnce(&mut App) -> T) -> T {
 
 #[wasm_bindgen(start)]
 fn start() {
-    for part_count in [3, 4] {
+    for part_count in PART_COUNTS {
         let choice = format!("choose-{part_count}");
         element(&choice).set_inner_html(&guide::whole_page(part_count));
         on_click(&choice, move |app| app.start_game(part_count));
@@ -400,6 +400,7 @@ impl App {
         let Some(game) = &self.game else { return };
         let figure = match question {
             Question::NewSheet => icon("blank"),
+            Question::Fold if game.parts().len() == 1 => icon("photo"),
             Question::Fold if game.current() + 1 == game.parts().len() => guide::whole_page(game.parts().len()),
             Question::Fold => guide::single_part(game.parts().len(), game.current() + 1),
         };

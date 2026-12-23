@@ -9,7 +9,16 @@ pub fn single_part(part_count: usize, visible_part: usize) -> String {
     page(part_count, |part| part == visible_part)
 }
 
+fn monster(part_count: usize) -> &'static str {
+    match part_count {
+        1 => "",
+        4 => r##"<use href="#monster-with-hat"/>"##,
+        _ => r##"<use href="#monster"/>"##,
+    }
+}
+
 fn page(part_count: usize, is_visible: impl Fn(usize) -> bool) -> String {
+    let monster = monster(part_count);
     let part_height = PAGE_HEIGHT as f64 / part_count as f64;
     let top = |part: usize| part as f64 * part_height;
 
@@ -20,7 +29,5 @@ fn page(part_count: usize, is_visible: impl Fn(usize) -> bool) -> String {
     let folds: String =
         (1..part_count).map(|part| format!(r##"<path class="fold" d="M0 {}H{PAGE_WIDTH}"/>"##, top(part))).collect();
 
-    format!(
-        r##"<svg class="page" viewBox="0 0 {PAGE_WIDTH} {PAGE_HEIGHT}"><use href="#monster"/>{covers}{folds}</svg>"##
-    )
+    format!(r##"<svg class="page" viewBox="0 0 {PAGE_WIDTH} {PAGE_HEIGHT}">{monster}{covers}{folds}</svg>"##)
 }

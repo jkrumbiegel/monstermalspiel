@@ -30,6 +30,22 @@
     <circle cx="85" cy="57" r="7" fill="#222"/><circle cx="125" cy="57" r="7" fill="#222"/>
     <path d="M76 80q29 18 58 0l-8 0-6 9-7-7-8 9-7-9-8 7-6-9Z" fill="#7c1f3d"/>
   </symbol>
+  <symbol id="monster-with-hat" viewBox="0 0 210 297">
+    <path d="M62 164Q18 160 20 204M148 164q44-4 42 40" class="limb"/>
+    <path d="M80 214v60M130 214v60" class="limb"/>
+    <path d="M88 276q0-14-22-14-24 0-26 22h48ZM122 276q0-14 22-14 24 0 26 22h-48Z" fill="#ff9f1c"/>
+    <rect x="58" y="136" width="94" height="94" rx="38" fill="#37b679"/>
+    <ellipse cx="105" cy="186" rx="28" ry="28" fill="#c9f2a5"/>
+    <rect x="46" y="70" width="118" height="77" rx="36" fill="#4cc98b"/>
+    <circle cx="82" cy="102" r="15" fill="#fff"/><circle cx="128" cy="102" r="15" fill="#fff"/>
+    <circle cx="85" cy="105" r="6.5" fill="#222"/><circle cx="125" cy="105" r="6.5" fill="#222"/>
+    <path d="M76 124q29 16 58 0l-8 0-6 8-7-6-8 8-7-8-8 6-6-8Z" fill="#7c1f3d"/>
+    <path d="M66 72Q92 48 112 12q22 28 32 60Z" fill="#7b5cd6"/>
+    <path d="M79 57q30 8 59 0l6 18H62Z" fill="#ffd23f"/>
+    <ellipse cx="105" cy="77" rx="60" ry="8" fill="#6446bd"/>
+    <circle cx="112" cy="13" r="9" fill="#ff6b57"/>
+    <circle cx="104" cy="50" r="5" fill="#ffd23f"/><circle cx="124" cy="42" r="4" fill="#ffd23f"/>
+  </symbol>
   <symbol id="undo-arrow" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4.5 10H14a5 5 0 0 1 0 10h-3"/></symbol>
   <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
   <symbol id="blank" viewBox="0 0 24 24"><path d="M5 3h14v18H5ZM12 8v8M8 12h8"/></symbol>
@@ -42,6 +58,7 @@
 <main id="start" class="screen">
   <h1>Monstermalspiel</h1>
   <div class="choices">
+    <button id="choose-1" class="sheet-choice" aria-label="Weißes Blatt"></button>
     <button id="choose-3" class="sheet-choice" aria-label="Blatt mit 3 Teilen"></button>
     <button id="choose-4" class="sheet-choice" aria-label="Blatt mit 4 Teilen"></button>
   </div>
@@ -75,7 +92,7 @@
       <defs><clipPath id="inside"><path d="M4 9 13 173Q50 181 87 173L96 9Z"/></clipPath></defs>
       <path class="glass-wall" d="M4 9 13 173Q50 181 87 173L96 9Z"/>
       <g clip-path="url(#inside)"><g class="water"><path d="M0 0H100V180H0Z"/><ellipse cx="50" rx="50" ry="7"/><ellipse class="surface" cx="50" rx="50" ry="7"/></g></g>
-      <path class="glass-edge" d="M4 9 13 173Q50 181 87 173L96 9M4 9a46 6.500 0 0 0 92 0a46 6.500 0 0 0-92 0Z"/>
+      <path class="glass-edge" d="M4 9 13 173Q50 181 87 173L96 9M4 9a46 6.5 0 0 0 92 0a46 6.5 0 0 0-92 0Z"/>
     </svg></div>
     <div class="trial"><canvas id="trial" aria-label="Testblatt"></canvas></div>
     <div id="pens">

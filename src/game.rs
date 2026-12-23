@@ -1,6 +1,8 @@
 pub const PAGE_WIDTH: f64 = 2100.0;
 pub const PAGE_HEIGHT: f64 = 2970.0;
 pub const FOLD_STRIP: f64 = 120.0;
+/// A plain sheet, or one that is folded for a monster of three or four parts.
+pub const PART_COUNTS: [usize; 3] = [1, 3, 4];
 pub const MAX_UNDO: usize = 10;
 
 const MIN_POINT_DISTANCE: i32 = 3;
@@ -179,7 +181,7 @@ mod tests {
 
     #[test]
     fn folding_the_last_part_finishes_the_game() {
-        for part_count in [3, 4] {
+        for part_count in PART_COUNTS {
             let mut game = Game::new(part_count);
             for _ in 0..part_count {
                 assert!(!game.is_finished());
@@ -195,6 +197,12 @@ mod tests {
         let game = Game::new(3);
         let bands: Vec<_> = (0..3).map(|part| game.visible_band(part)).map(|b| (b.top, b.bottom)).collect();
         assert_eq!(bands, [(0.0, 1110.0), (870.0, 2100.0), (1860.0, 2970.0)]);
+    }
+
+    #[test]
+    fn a_plain_sheet_is_visible_as_a_whole() {
+        let whole = VisibleBand { top: 0.0, bottom: PAGE_HEIGHT, strip_above: 0.0, strip_below: 0.0 };
+        assert_eq!(Game::new(1).visible_band(0), whole);
     }
 
     #[test]

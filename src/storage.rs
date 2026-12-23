@@ -1,4 +1,4 @@
-use crate::game::{Game, Point, Stroke};
+use crate::game::{Game, PART_COUNTS, Point, Stroke};
 use crate::palette::COLOR_COUNT;
 use std::fmt::Write;
 use std::str::FromStr;
@@ -33,7 +33,7 @@ pub fn decode(text: &str) -> Option<Game> {
 
     let part_count: usize = parse_next(&mut header)?;
     let current: usize = parse_next(&mut header)?;
-    if !matches!(part_count, 3 | 4) || current > part_count {
+    if !PART_COUNTS.contains(&part_count) || current > part_count {
         return None;
     }
 
@@ -89,7 +89,7 @@ mod tests {
         for text in [
             "",
             "2 3 0",
-            "3 5 0",
+            "3 2 0",
             "3 3 4",
             "3 3 0\n0 1 1 30",
             "3 3 0\n0 1 1 30 5",

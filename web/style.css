@@ -71,10 +71,10 @@ button:disabled { opacity: 0.35; }
 
 h1 { font-size: clamp(28px, 8vmin, 64px); }
 
-.choices { display: flex; gap: 7vmin; }
+.choices { display: flex; gap: 5vmin; }
 
 .sheet-choice {
-  width: min(38vw, 46vh, 360px);
+  width: min(26vw, 46vh, 320px);
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 6px 24px rgb(59 42 85 / 0.3);
