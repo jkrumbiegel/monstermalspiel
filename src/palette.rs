@@ -4,6 +4,8 @@ pub const COLOR_COUNT: usize = 100;
 pub const DEFAULT_COLOR: u8 = 28;
 
 const NEUTRALS: [Rgb; 5] = [(255, 255, 255), (0, 0, 0), (200, 200, 200), (90, 90, 90), (145, 145, 145)];
+const LEMON_YELLOW: (usize, Rgb) = (48, (255, 238, 0));
+const SUN_YELLOW: (usize, Rgb) = (40, (255, 224, 0));
 const HEAD_RADIUS_IN_SPACINGS: f64 = 10.8;
 const SEED_RADIUS_IN_SPACINGS: f64 = 0.77;
 
@@ -48,9 +50,15 @@ pub fn rgb(index: u8) -> Rgb {
         return neutral;
     }
 
+    if let Some((_, yellow)) = [LEMON_YELLOW, SUN_YELLOW].into_iter().find(|&(seed, _)| seed == index) {
+        return yellow;
+    }
+
     let outwardness = (index - NEUTRALS.len()) as f64 / (COLOR_COUNT - 1 - NEUTRALS.len()) as f64;
     let lightness = 0.84 - 0.62 * outwardness;
-    hsl_to_rgb(painter_hue(seed_angle(index)), 0.92, lightness)
+    let hue = painter_hue(seed_angle(index));
+    let glare = glare_of_green(hue);
+    hsl_to_rgb(hue, 0.92 - 0.3 * glare, lightness - 0.07 * glare)
 }
 
 pub fn nearest_color((r, g, b): Rgb) -> u8 {
@@ -74,6 +82,11 @@ fn painter_hue(angle: f64) -> f64 {
     let segment = PAINTER_HUES.windows(2).find(|pair| angle <= pair[1].0).unwrap_or(&PAINTER_HUES[5..]);
     let ((from_angle, from_hue), (to_angle, to_hue)) = (segment[0], segment[1]);
     from_hue + (angle - from_angle) / (to_angle - from_angle) * (to_hue - from_hue)
+}
+
+/// Screens show pure green far more glaringly than any other hue. Strongest at 1, and 0 for hues that are not green.
+fn glare_of_green(hue: f64) -> f64 {
+    (1.0 - ((hue - 120.0) / 50.0).powi(2)).max(0.0)
 }
 
 fn hsl_to_rgb(hue: f64, saturation: f64, lightness: f64) -> Rgb {
