@@ -8,7 +8,7 @@ thread_local! {
     static STRIPED_SHEET: RefCell<Sheet> = RefCell::default();
 }
 
-const UNDILUTED: u8 = 0;
+const STRIPE_WATER: u8 = 130;
 const STRIPE_COLORS: [Rgb; 5] = [(250, 215, 30), (225, 30, 30), (30, 180, 50), (20, 80, 225), (0, 0, 0)];
 const STRIPE_WIDTH_IN_SPACINGS: f64 = 0.36;
 const DAB_CENTERS_IN_RADII: [(f64, f64); 3] = [(-0.62, -0.5), (0.62, -0.5), (0.0, 0.57)];
@@ -111,7 +111,7 @@ fn stripes(field: &Field) -> impl Iterator<Item = Stroke> {
     STRIPE_COLORS.into_iter().enumerate().map(move |(index, color)| {
         let x = spacing * (index as f64 + 0.5);
         let points = vec![field.point((x, -0.05)), field.point((x, 1.05))];
-        Stroke { color: palette::nearest_color(color), water: UNDILUTED, width, points }
+        Stroke { color: palette::nearest_color(color), water: STRIPE_WATER, width, points }
     })
 }
 
