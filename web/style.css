@@ -129,10 +129,10 @@ h1 { font-size: clamp(28px, 8vmin, 64px); }
 #open-colors { background: conic-gradient(#f22, #f90, #fe2, #3c3, #2cd, #36f, #a3f, #f3a, #f22); }
 
 #open-colors i {
-  width: 46%;
-  height: 46%;
-  border-radius: 50%;
-  border: 3px solid white;
+  width: 78%;
+  height: 78%;
+  border-radius: 24%;
+  border: 2px solid white;
   background: var(--color);
 }
 
